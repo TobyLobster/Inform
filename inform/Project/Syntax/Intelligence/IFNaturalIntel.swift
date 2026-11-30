@@ -64,17 +64,14 @@ enum IFHeadingNumber {
     }
 
     static func numberOfHeading(_ heading: String) -> Int32 {
-        let words = heading.components(separatedBy: " ")
-
-        if words.count < 2 { return 0 }
-
-        return IFHeadingNumber.parseNumber(words[1])
+        return IFHeadingNumber.parseNumber(numberWordOfHeading(heading))
     }
 
-    /// A heading's second word, where its number is
+    /// A heading's second word, where its number is, without the line's ending, which it has when it's the heading's
+    /// last word
     static func numberWordOfHeading(_ heading: String) -> String {
         let words = heading.components(separatedBy: " ")
-        return words.count < 2 ? "" : words[1]
+        return words.count < 2 ? "" : words[1].trimmingCharacters(in: .newlines)
     }
 }
 
