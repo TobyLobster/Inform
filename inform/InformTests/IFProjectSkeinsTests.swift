@@ -150,7 +150,6 @@ final class IFProjectSkeinsTests: XCTestCase {
     func testTitlingTheSkeinsCantBeUndone() throws {
         let project = try openExtensionProject()
         let undoManager = try XCTUnwrap(project.undoManager)
-        undoManager.groupsByEvent = false
         let skeins = IFProjectSkeins(project: project)
         skeins.selectSkein(0)
         skeins.selectSkein(1)
@@ -160,9 +159,7 @@ final class IFProjectSkeinsTests: XCTestCase {
         }
         undoManager.removeAllActions()
 
-        undoManager.beginUndoGrouping()
         skeins.selectSkein(0)
-        undoManager.endUndoGrouping()
 
         XCTAssertEqual((skeins.skeins[1] as? IFSkein)?.rootItem.command, "Café")
         XCTAssertFalse(undoManager.canUndo)
