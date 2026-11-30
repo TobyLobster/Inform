@@ -39,7 +39,7 @@ private final class ProjectControllerStandIn: IFProjectController {
         return hasFiles
     }
 
-    override func move(toSourceFileLine line: Int) {
+    override func move(toLine line: Int, inSourceFile fileName: String) {
         asked.append("move to \(line)")
     }
 

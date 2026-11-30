@@ -112,7 +112,7 @@ extension IFErrorsPage {
             return
         }
 
-        parent?.move(toSourceFileLine: Int(line))
+        parent?.move(toLine: Int(line), inSourceFile: file)
         parent?.removeHighlights(of: .error)
         parent?.highlightSourceFileLine(Int(line),
                                         inFile: file,

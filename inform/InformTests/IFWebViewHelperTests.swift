@@ -49,7 +49,7 @@ private final class ProjectControllerStandIn: IFProjectController {
         return sourceFileSelectable
     }
 
-    override func move(toSourceFileLine line: Int) {
+    override func move(toLine line: Int, inSourceFile fileName: String) {
         record("moveToSourceFileLine \(line)")
     }
 
