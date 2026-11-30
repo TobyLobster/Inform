@@ -282,6 +282,23 @@ final class IFSyntaxDataEditingTests: XCTestCase {
         }
     }
 
+    /// When the preferences change, a view restricted to a section is given the text's new highlighting, as the whole
+    /// text is. (The section's is spoiled here behind its delegate's back, as the preferences can't be changed.)
+    func testAPreferenceChangeReachesARestrictedView() throws {
+        let storage = registered(source, intelligence: IFNaturalIntel())
+        let (view, shown) = try view(of: storage, restrictedTo: chapter2)
+        assertView(view, of: storage, shows: chapter2)
+
+        let delegate = shown.delegate
+        shown.delegate = nil
+        shown.addAttribute(.foregroundColor, value: NSColor.magenta, range: NSRange(location: 0, length: shown.length))
+        shown.delegate = delegate
+        XCTAssertFalse(shown.isEqual(to: storage.attributedSubstring(from: IFSyntaxManager.restrictedRange(storage, for: view))))
+
+        IFSyntaxManager.preferencesChanged(storage)
+        assertView(view, of: storage, shows: chapter2)
+    }
+
     func testTwoRestrictedViews() throws {
         let storage = registered(source)
         let (first, firstShown) = try view(of: storage, restrictedTo: chapter1)

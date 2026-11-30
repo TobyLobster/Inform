@@ -666,8 +666,15 @@ private let tab: unichar            = 0x09      // \t
         // Update highlighting for entire range
         textStorage.beginEditing()
 
-        _ = syntaxHighlightRange(NSRange(location: 0, length: textStorage.length),
-                                 forceUpdateTabs: forceUpdateTabs)
+        let changedAttributesRange = syntaxHighlightRange(NSRange(location: 0, length: textStorage.length),
+                                                          forceUpdateTabs: forceUpdateTabs)
+
+        // Copy the new highlighting into each restricted text storage, as after an edit: a section shown alone kept
+        // its old fonts, colours and tab stops when the preferences changed
+        restrictedStorages.update(afterEditingRange: NSRange(location: 0, length: 0),
+                                  changeInLength: 0,
+                                  changedAttributesRange: changedAttributesRange,
+                                  editedStorage: textStorage)
 
         textStorage.endEditing()
 
