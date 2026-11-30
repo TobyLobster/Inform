@@ -276,10 +276,20 @@ nonisolated(unsafe) private let headerNodeFonts: (regular: NSFont, bold: NSFont)
 
         // See if any of the child nodes are better match
         if let children = _children {
+            // A child with no symbol, as the story's or an extension's own node, answers itself when nothing in it has
+            // the lines; a later child, as the documentation's, may have them
+            var fallback: IFHeaderNode? = nil
             for childNode in children {
                 if let foundChild = childNode.withLines(lines, intelFile: intel) {
+                    if foundChild === childNode && childNode.header.symbol == nil {
+                        fallback = fallback ?? foundChild
+                        continue
+                    }
                     return foundChild
                 }
+            }
+            if let fallback {
+                return fallback
             }
         }
 
