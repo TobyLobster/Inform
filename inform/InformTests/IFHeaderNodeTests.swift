@@ -401,6 +401,26 @@ final class IFHeaderNodeTests: XCTestCase, @unchecked Sendable {
                        "The Story")
     }
 
+    /// In an extension, a heading of the documentation is found for its lines, beyond the extension's own headings
+    func testTheNodeForLinesOfAnExtensionsDocumentation() {
+        let file = file([("Lamplighting by Jane Doe begins here.", 0, 0),
+                         ("Chapter 1 - Lamps\n", 4, 2),
+                         ("---- DOCUMENTATION ----\n", 0, 6),
+                         ("Chapter: Lighting\n", 4, 8),
+                         ("Example: * Wick\n", 5, 12)])
+        let root = rootNode(file: file)
+
+        func found(_ location: Int) -> String? {
+            return name(root.withLines(NSRange(location: location, length: 1), intelFile: file))
+        }
+
+        XCTAssertEqual(found(3), "Chapter 1 - Lamps")
+        XCTAssertEqual(found(9), "Chapter: Lighting")
+        XCTAssertEqual(found(13), "Example: * Wick")
+        XCTAssertEqual(found(1), found(0), "The extension itself")
+        XCTAssertNotEqual(found(1), "Chapter 1 - Lamps")
+    }
+
     // MARK: - Drawing
 
     /// What a node draws in a view of the size given, flipped as the header view is
