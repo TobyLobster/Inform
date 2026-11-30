@@ -229,4 +229,33 @@ final class IFSkeinXMLTests: XCTestCase {
         XCTAssertEqual(copiedTest.composedActual, transcript)
         XCTAssertTrue(copiedTest.children[0].isTestSubItem)
     }
+
+    /// A knot listed among its own children, or its children's, as a damaged file may have it, isn't made one.
+    func testAKnotIsNotItsOwnDescendant() {
+        let xml = """
+            <?xml version="1.0"?>
+            <Skein rootNode="node-1" xmlns="http://www.logicalshift.org.uk/IF/Skein">
+              <item nodeId="node-1">
+                <command xml:space="preserve">- start -</command>
+                <children><child nodeId="node-1" /><child nodeId="node-2" /></children>
+              </item>
+              <item nodeId="node-2">
+                <command xml:space="preserve">north</command>
+                <children><child nodeId="node-2" /><child nodeId="node-3" /></children>
+              </item>
+              <item nodeId="node-3">
+                <command xml:space="preserve">south</command>
+                <children><child nodeId="node-1" /><child nodeId="node-2" /></children>
+              </item>
+            </Skein>
+            """
+        let skein: IFSkein = IFSkein(project: nil)
+        XCTAssertTrue(skein.parseXmlData(Data(xml.utf8)))
+
+        let root = skein.rootItem
+        XCTAssertNil(root.parent)
+        XCTAssertEqual(root.children.map { $0.command }, ["north"])
+        XCTAssertEqual(root.children.first?.children.map { $0.command }, ["south"])
+        XCTAssertEqual(root.children.first?.children.first?.children.count, 0)
+    }
 }

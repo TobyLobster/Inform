@@ -53,6 +53,16 @@ private let tab: unichar            = 0x09      // \t
     /// Used while rewriting
     private final var editingRange: NSRange
 
+    /// While what was typed into the main text is rewritten, the new characters' range there and the change in the
+    /// text's length. The text already has them, but its line starts and styles are still those from before the change,
+    /// so the intelligence is given the text as it was before. Otherwise the location is NSNotFound. (A change typed
+    /// into a restricted storage isn't in the main text yet.)
+    private final var rewritingRange: NSRange = NSRange(location: NSNotFound, length: 0)
+    private final var rewritingChangeInLength: Int = 0
+
+    /// Whether what was typed, into the main text or a restricted storage, is being rewritten
+    private final var isRewriting: Bool = false
+
     init(storage aStorage: NSTextStorage,
          name aName: String,
          type aType: IFHighlightType,
@@ -212,7 +222,17 @@ private let tab: unichar            = 0x09      // \t
         editingRange.location += restrictedStorages.locationInText(of: storage)
 
         // Rewrite the change if needed (e.g. to auto-insert tabs when user presses return)
-        if let rewritten = rewriteInput(newString) {
+        if storage === textStorage {
+            rewritingRange = newRange
+            rewritingChangeInLength = delta
+        }
+        isRewriting = true
+        let rewritten = rewriteInput(newString)
+        isRewriting = false
+        rewritingRange = NSRange(location: NSNotFound, length: 0)
+        rewritingChangeInLength = 0
+
+        if let rewritten {
             // Actually make the change
             storage.replaceCharacters(in: newRange, with: rewritten)
 
@@ -698,6 +718,24 @@ private let tab: unichar            = 0x09      // \t
         return nTabStops
     }
 
+    /// The length of the text the line starts and styles are for: while what was typed is rewritten, its length before
+    /// the change.
+    private final var lengthOfLinesText: Int {
+        return textStorage.length - rewritingChangeInLength
+    }
+
+    /// Where a character of the text that the line starts and styles are for is in the text now. While what was typed
+    /// is rewritten, the characters after the change have moved, and those it replaced (nil) have gone.
+    private final func currentIndex(ofLinesTextIndex index: Int) -> Int? {
+        if rewritingRange.location == NSNotFound || index < rewritingRange.location {
+            return index
+        }
+        if index >= rewritingRange.location + rewritingRange.length - rewritingChangeInLength {
+            return index + rewritingChangeInLength
+        }
+        return nil
+    }
+
     func text(forLine lineNumber: Int32) -> String {
         let line = Int(lineNumber)
         if line < 0 || line >= lineStarts.count {
@@ -706,9 +744,25 @@ private let tab: unichar            = 0x09      // \t
 
         // Get the start/end of the line
         let lineStart = lineStarts.start(ofLine: line)
-        let lineEnd = line + 1 < lineStarts.count ? lineStarts.start(ofLine: line + 1) : textStorage.length
+        let lineEnd = line + 1 < lineStarts.count ? lineStarts.start(ofLine: line + 1) : lengthOfLinesText
 
-        return textStorage.mutableString.substring(with: NSRange(location: lineStart, length: lineEnd - lineStart))
+        if rewritingRange.location == NSNotFound {
+            return textStorage.mutableString.substring(with: NSRange(location: lineStart, length: lineEnd - lineStart))
+        }
+
+        // The line as it was before the change being rewritten: what's left of it before the change, and after it
+        let string = textStorage.mutableString
+        var text = ""
+        let beforeEnd = min(lineEnd, rewritingRange.location)
+        if lineStart < beforeEnd {
+            text += string.substring(with: NSRange(location: lineStart, length: beforeEnd - lineStart))
+        }
+        let afterStart = max(lineStart, rewritingRange.location + rewritingRange.length - rewritingChangeInLength)
+        if afterStart < lineEnd {
+            text += string.substring(with: NSRange(location: afterStart + rewritingChangeInLength,
+                                                   length: lineEnd - afterStart))
+        }
+        return text
     }
 
     func style(atStartOfLine lineNumber: Int32) -> IFSyntaxStyle {
@@ -717,7 +771,7 @@ private let tab: unichar            = 0x09      // \t
 
     func style(atEndOfLine lineNumber: Int32) -> IFSyntaxStyle {
         let line = Int(lineNumber)
-        let pos = line + 1 < lineStarts.count ? lineStarts.start(ofLine: line + 1) - 1 : textStorage.length - 1
+        let pos = line + 1 < lineStarts.count ? lineStarts.start(ofLine: line + 1) - 1 : lengthOfLinesText - 1
 
         if pos < 0 {
             return .styleNotHighlighted
@@ -735,24 +789,37 @@ private let tab: unichar            = 0x09      // \t
 
     func character(atEndOfLine lineNumber: Int32) -> unichar {
         let line = Int(lineNumber)
-        let pos: Int
+        var pos: Int
 
         if line + 1 < lineStarts.count {
             // Move back -2 to skip the newline at the end of the previous line
             pos = lineStarts.start(ofLine: line + 1) - 2
         } else {
             // Final character of the document
-            pos = textStorage.length - 1
+            pos = lengthOfLinesText - 1
+        }
+
+        // While what was typed in the line is rewritten, the line ends where it was typed: a new line typed in the
+        // middle of a line comes after what's before it, and one typed at the start of a line after nothing
+        if isRewriting && line == lineForIndex(editingRange.location) {
+            pos = min(pos, editingRange.location - 1)
+            if pos < lineStarts.start(ofLine: line) {
+                return 0
+            }
         }
 
         if pos < 0 {
             return 0
         }
-        if textStorage.length < pos {
+        if pos >= lengthOfLinesText {
             return 0
         }
 
-        return textStorage.mutableString.character(at: pos)
+        // (No character, if the change being rewritten replaced it)
+        guard let index = currentIndex(ofLinesTextIndex: pos) else {
+            return 0
+        }
+        return textStorage.mutableString.character(at: index)
     }
 
     /// Lets the undo manager undo a change to the text that wasn't typed, such as a heading's number, by putting back

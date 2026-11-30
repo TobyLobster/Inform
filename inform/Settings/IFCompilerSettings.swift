@@ -315,7 +315,7 @@ private let libraryPaths: [String] = {
             let setting = dictionary(for: IFMiscSettings.self)[IFSettingStrict] as AnyObject?
 
             if let setting {
-                return setting.boolValue!
+                return setting.boolValue ?? true
             } else {
                 return true
             }
@@ -331,7 +331,7 @@ private let libraryPaths: [String] = {
             let setting = dictionary(for: IFMiscSettings.self)[IFSettingInfix] as AnyObject?
 
             if let setting {
-                return setting.boolValue!
+                return setting.boolValue ?? false
             } else {
                 return false
             }
@@ -346,7 +346,7 @@ private let libraryPaths: [String] = {
         let setting = dictionary(for: IFMiscSettings.self)[IFSettingDEBUG] as AnyObject?
 
         if let setting {
-            return setting.boolValue!
+            return setting.boolValue ?? true
         } else {
             return true
         }
@@ -357,7 +357,7 @@ private let libraryPaths: [String] = {
             let setting = dictionary(for: IFOutputSettings.self)[IFSettingNobbleRng] as AnyObject?
 
             if let setting {
-                return setting.boolValue!
+                return setting.boolValue ?? false
             } else {
                 return false
             }
@@ -373,7 +373,7 @@ private let libraryPaths: [String] = {
             let setting = dictionary(for: IFOutputSettings.self)[IFSettingBasicInform] as AnyObject?
 
             if let setting {
-                return setting.boolValue!
+                return setting.boolValue ?? false
             } else {
                 return false
             }
@@ -406,7 +406,7 @@ private let libraryPaths: [String] = {
             let setting = dictionary(for: IFAdvancedSettings.self)[IFSettingAllowLegacyExtensionDirectory] as AnyObject?
 
             if let setting {
-                return setting.boolValue!
+                return setting.boolValue ?? true
             } else {
                 // Allow legacy extensions by default. New projects set this to NO.
                 return true
@@ -423,7 +423,7 @@ private let libraryPaths: [String] = {
             let setting = dictionary(for: IFOutputSettings.self)[IFSettingZCodeVersion] as AnyObject?
 
             if let setting {
-                return setting.intValue!
+                return setting.intValue ?? 256
             } else {
                 return 256
             }
@@ -440,7 +440,7 @@ private let libraryPaths: [String] = {
             let setting = dictionary(for: IFMiscSettings.self)[IFSettingTestingTabHelpShown] as AnyObject?
 
             if let setting {
-                return setting.boolValue!
+                return setting.boolValue ?? true
             } else {
                 return true
             }
@@ -458,7 +458,7 @@ private let libraryPaths: [String] = {
             let setting = dictionary(for: IFMiscSettings.self)[IFSettingTestingTabShownCount] as AnyObject?
 
             if let setting {
-                return setting.intValue!
+                return setting.intValue ?? 0
             } else {
                 return 0
             }

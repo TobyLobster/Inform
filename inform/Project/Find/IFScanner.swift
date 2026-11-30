@@ -177,8 +177,10 @@ extension IFScanner {
                     found = true
                 }
             }
+            // (A match of no characters at the very end of the text, as $ gives, is the last: the search ends as the
+            // loop starts again)
             searchPosition = UInt(range.location + 1)
-            precondition(searchPosition <= storageLength, "Parsed too far in storage for search?")
+            precondition(searchPosition <= storageLength + 1, "Parsed too far in storage for search?")
         }
 
         // Not the groups of a match of no characters passed over on the way
