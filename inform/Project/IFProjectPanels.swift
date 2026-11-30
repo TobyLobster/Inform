@@ -138,7 +138,7 @@ import Cocoa
     func exportExtension(with window: NSWindow) {
         if project.isExtensionProject {
             // Save the project, without user interaction.
-            project.save(self)
+            project.saveDocumentWithoutUserInteraction()
 
             // Set up an open panel
             let panel = NSSavePanel()

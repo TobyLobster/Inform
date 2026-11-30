@@ -395,6 +395,15 @@ final class IFColourPreferencesTests: XCTestCase {
         XCTAssertEqual(try newThemeSheet(pane).name.stringValue, "Custom 3")
     }
 
+    /// The name suggested isn't one a theme has in other capitals, as that couldn't be added either
+    func testTheNewThemeSheetSuggestsANameNotInUseInOtherCapitals() throws {
+        let (pane, _, _, _) = try makePane()
+        XCTAssertTrue(pane.addThemeNamed("custom"))
+        let name = try newThemeSheet(pane).name.stringValue
+        XCTAssertEqual(name, "Custom 2")
+        XCTAssertTrue(pane.addThemeNamed(name))
+    }
+
     /// The sheet's OK button is only enabled while the name field has a name
     func testTheNewThemeSheetNeedsAName() throws {
         let (pane, _, _, _) = try makePane()

@@ -24,6 +24,12 @@ import Foundation
 
     private final func setSkeinTestCaseTitles() {
         if skeins.count > 0 {
+            // (Not an edit: left on the undo stack, Undo would take the titles off again, and the project would count
+            // as changed by choosing a test case)
+            let undoManager = project?.undoManager
+            undoManager?.disableUndoRegistration()
+            defer { undoManager?.enableUndoRegistration() }
+
             var index = 0
             for case let skein as IFSkein in skeins {
                 if let testCases = project?.testCases, testCases.count > index {

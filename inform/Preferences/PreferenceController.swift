@@ -53,7 +53,9 @@ final class PreferenceController : NSWindowController, NSWindowDelegate, NSToolb
 		let rect = windowAboutToClose.frame
 		topLeft.x = rect.minX
 		topLeft.y = rect.maxY
-		topLeft.y = windowAboutToClose.screen!.frame.size.height - topLeft.y
+		// (From the top of the first screen, as it's put back: the window's frame is measured from that screen's
+		// bottom left, whichever screen the window is on)
+		topLeft.y = NSScreen.screens.first!.frame.size.height - topLeft.y
 		IFPreferences.shared.preferencesTopLeftPosition = topLeft
 		
 		// Remove notifier

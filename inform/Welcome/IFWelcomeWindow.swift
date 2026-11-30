@@ -77,6 +77,7 @@ private let maxItemsInRecentMenu = 8
 
     private final func showWelcomeWindow() {
         refreshRecentItems()
+        refreshCreateItems()
 
         // Hide web view
         hideWebView()
@@ -277,6 +278,36 @@ private let maxItemsInRecentMenu = 8
         recentDocumentsTableView?.reloadData()
     }
 
+    /// The items that create documents. An extension is made in the project in front, so with none, as when the app
+    /// starts, there's no item for one.
+    private final func refreshCreateItems() {
+        createInfoArray = []
+
+        var icon = NSImage(named: "informfile")
+        var info = IFRecentFileCellInfo(title: IFUtility.localizedString("Create Project..."),
+                                        image: icon,
+                                        url: nil,
+                                        type: .CreateProject)
+        createInfoArray.append(info)
+
+        if (NSApp.delegate as? IFAppDelegate)?.frontmostProjectController?.document is IFProject {
+            icon = NSImage(named: "i7xfile")
+            info = IFRecentFileCellInfo(title: IFUtility.localizedString("Create Extension..."),
+                                        image: icon,
+                                        url: nil,
+                                        type: .CreateExtension)
+            createInfoArray.append(info)
+        }
+
+        icon = NSImage(named: NSImage.folderName)
+        info = IFRecentFileCellInfo(title: IFUtility.localizedString("Save Documentation as eBooks"),
+                                    image: icon,
+                                    url: nil,
+                                    type: .SaveEPubs)
+        createInfoArray.append(info)
+        createDocumentsTableView?.reloadData()
+    }
+
     override init(window: NSWindow?) {
         super.init(window: window)
 
@@ -297,35 +328,14 @@ private let maxItemsInRecentMenu = 8
         refreshRecentItems()
 
         // --- Items that create documents ---
-        createInfoArray = []
-
-        var icon = NSImage(named: "informfile")
-        var info = IFRecentFileCellInfo(title: IFUtility.localizedString("Create Project..."),
-                                        image: icon,
-                                        url: nil,
-                                        type: .CreateProject)
-        createInfoArray.append(info)
-
-        icon = NSImage(named: "i7xfile")
-        info = IFRecentFileCellInfo(title: IFUtility.localizedString("Create Extension..."),
-                                    image: icon,
-                                    url: nil,
-                                    type: .CreateExtension)
-        createInfoArray.append(info)
-
-        icon = NSImage(named: NSImage.folderName)
-        info = IFRecentFileCellInfo(title: IFUtility.localizedString("Save Documentation as eBooks"),
-                                    image: icon,
-                                    url: nil,
-                                    type: .SaveEPubs)
-        createInfoArray.append(info)
+        refreshCreateItems()
 
         // --- Items that copy sample documents ---
         let sampleArray = ["Copy Onyx",                  "Onyx.inform",
                            "Copy Disenchantment Bay",    "Disenchantment Bay.inform"]
 
         sampleInfoArray = []
-        icon = NSImage(named: "informfile")
+        var icon = NSImage(named: "informfile")
 
         var pathStart = (Bundle.main.resourcePath ?? "") as NSString
         pathStart = pathStart.appendingPathComponent("App") as NSString
@@ -333,20 +343,20 @@ private let maxItemsInRecentMenu = 8
 
         for index in stride(from: 0, to: sampleArray.count, by: 2) {
             let path = pathStart.appendingPathComponent(sampleArray[index + 1])
-            info = IFRecentFileCellInfo(title: IFUtility.localizedString(sampleArray[index]),
-                                        image: icon,
-                                        url: NSURL(fileURLWithPath: path,
-                                                   isDirectory: true),
-                                        type: .CopySample)
+            let info = IFRecentFileCellInfo(title: IFUtility.localizedString(sampleArray[index]),
+                                            image: icon,
+                                            url: NSURL(fileURLWithPath: path,
+                                                       isDirectory: true),
+                                            type: .CopySample)
             sampleInfoArray.append(info)
         }
 
         // Link to IFDB
         icon = NSWorkspace.shared.icon(for: .data)
-        info = IFRecentFileCellInfo(title: IFUtility.localizedString("Link to IFDB"),
-                                    image: icon,
-                                    url: NSURL(string: "http://ifdb.tads.org/search?sortby=new&newSortBy.x=0&newSortBy.y=0&searchfor=tag%3A+i7+source+available"),
-                                    type: .WebsiteLink)
+        let info = IFRecentFileCellInfo(title: IFUtility.localizedString("Link to IFDB"),
+                                        image: icon,
+                                        url: NSURL(string: "http://ifdb.tads.org/search?sortby=new&newSortBy.x=0&newSortBy.y=0&searchfor=tag%3A+i7+source+available"),
+                                        type: .WebsiteLink)
         sampleInfoArray.append(info)
     }
 
@@ -505,11 +515,15 @@ private let maxItemsInRecentMenu = 8
                                      to: nil,
                                      from: self)
                 } else if info.type == .CreateExtension {
-                    // Create new extension
-                    NSApp.sendAction(#selector(IFAppDelegate.newExtension(_:)),
-                                     to: nil,
-                                     from: self)
-                    type(of: self).hide()
+                    // Create new extension, which is made in the project in front: with none, the launcher stays
+                    if (NSApp.delegate as? IFAppDelegate)?.frontmostProjectController?.document is IFProject {
+                        NSApp.sendAction(#selector(IFAppDelegate.newExtension(_:)),
+                                         to: nil,
+                                         from: self)
+                        type(of: self).hide()
+                    } else {
+                        NSSound.beep()
+                    }
                 } else if info.type == .SaveEPubs {
                     // Save epubs
                     NSApp.sendAction(#selector(IFAppDelegate.exportToEPub(_:)),

@@ -287,6 +287,53 @@ final class IFAppDelegateTests: XCTestCase {
     /// Open Installed Extension has a menu for each author, listing their extensions, and New Extension Project
     /// offers a new extension, or one made from an installed extension that's kept in one file, with the same tag
     /// as in Open Installed Extension. Anything in the menus before goes.
+    /// The menus are filled once when making the list of extensions again, as the menus are filled, says that a census
+    /// has finished, which fills them too
+    func testTheExtensionsMenusAreFilledOnceWhenACensusFinishesMeanwhile() throws {
+        let folder = try makeExtensionsFolder()
+        try put("Version 3 of Locksmith by Emily Short begins here.", "Locksmith.i7x", in: "Emily Short", of: folder)
+        try put("Unicode Parser by Andrew Plotkin begins here.", "Unicode Parser.i7x", in: "Andrew Plotkin", of: folder)
+        let (delegate, _) = makeDelegate()
+        let (open, _) = makeExtensionsMenus(for: delegate)
+
+        nonisolated(unsafe) var censuses = 0
+        let observer = NotificationCenter.default.addObserver(forName: .IFCensusFinished, object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated {
+                censuses += 1
+                delegate.updateExtensionsMenu(forCompilerVersion: "6M62")
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        IFExtensionsManager.sharedNaturalInform.dirtyCache()
+        delegate.updateExtensionsMenu(forCompilerVersion: "6M62")
+
+        try XCTSkipIf(censuses == 0, "Making the list didn't say a census had finished")
+        XCTAssertEqual(open.items.map(\.title), ["Andrew Plotkin", "Emily Short"])
+    }
+
+    /// With no project in front, a census still fills the menus, with the extensions of the current Inform
+    func testTheExtensionsMenusAreFilledWithNoProjectInFront() throws {
+        let (delegate, _) = makeDelegate()
+        try XCTSkipIf(delegate.frontmostProjectController != nil, "A project's window is in front")
+        let (open, new) = makeExtensionsMenus(for: delegate)
+        open.addItem(withTitle: "Old", action: nil, keyEquivalent: "")
+
+        // (As a census finishing has the delegate do)
+        delegate.perform(NSSelectorFromString("updateExtensionsMenu"))
+
+        XCTAssertFalse(open.items.map(\.title).contains("Old"))
+        XCTAssertEqual(new.items.first?.title, IFUtility.localizedString("New Extension..."))
+    }
+
+    /// Create a New Extension makes one in the project in front, so with none it's disabled
+    func testNewExtensionNeedsAProjectInFront() throws {
+        let (delegate, _) = makeDelegate()
+        try XCTSkipIf(delegate.frontmostProjectController != nil, "A project's window is in front")
+        let item = NSMenuItem(title: "Create a New Extension...", action: #selector(IFAppDelegate.newExtension(_:)), keyEquivalent: "")
+        XCTAssertFalse(delegate.validateMenuItem(item))
+    }
+
     func testTheExtensionsMenusListEachAuthorsExtensions() throws {
         let folder = try makeExtensionsFolder()
         try put("Version 3 of Locksmith by Emily Short begins here.", "Locksmith.i7x", in: "Emily Short", of: folder)
