@@ -160,7 +160,13 @@ import Cocoa
             return str.rtf(from: NSRange(location: 0, length: str.length),
                            documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
         } else {
-            return _sourceFiles?[key]?.string.data(using: .utf8)
+            // A file is written in the encoding it's read in, so that saving leaves a file that wasn't edited as it
+            // was: Inform 6 reads its source as Latin-1. Text with a character that encoding hasn't is written in UTF-8.
+            guard let string = _sourceFiles?[key]?.string else {
+                return nil
+            }
+            let encoding = String.Encoding(rawValue: IFProjectTypes.encoding(forFilename: key))
+            return string.data(using: encoding) ?? string.data(using: .utf8)
         }
     }
 
@@ -186,7 +192,9 @@ import Cocoa
         guard var sourceFile else { return nil }
 
         let originalSourceFile  = sourceFile
-        let sourceDir           = projectURL?.appendingPathComponent("Source").path
+        // (Standardised, as the file's path is before it's compared with this: that takes /private off the start of
+        // a path)
+        let sourceDir           = (projectURL?.appendingPathComponent("Source").path as NSString?)?.standardizingPath
 
         // Refuse to return storage for files outside the Source folder, by their paths: not in a folder beside it
         // whose name starts with "Source", nor the folder itself
