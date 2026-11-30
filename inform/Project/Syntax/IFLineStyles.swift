@@ -234,6 +234,15 @@ import Cocoa
                 if line < lastElasticLine {
                     line = lastElasticLine - 1
                 }
+            } else if elasticRange.location == NSNotFound && (line < firstLine || line > lastLine) &&
+                        line < lineStyles.count && !isSameStyle(lineStyles[line], paragraphStyle()) {
+                // A line beside the edited ones that's no longer in a table, as the one row left when the rest of a
+                // table is taken away, goes back to the standard style. (The edited lines have it already.)
+                resetLine(line)
+                applyLineStyle(forLine: line)
+
+                let lastChar = (line + 1) < lineStarts.count ? lineStarts.start(ofLine: line + 1) : textStorage.length
+                changedRange = NSUnionRange(changedRange, NSRange(location: firstChar, length: lastChar - firstChar))
             }
 
             line += 1
