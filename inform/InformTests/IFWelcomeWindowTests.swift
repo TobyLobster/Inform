@@ -196,10 +196,11 @@ final class IFWelcomeWindowTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(try rows(of: lists().recent), expected)
     }
 
-    func testTheCreateListMakesAProjectAnExtensionOrEBooks() throws {
+    /// An extension is made in the project in front, so with none the list doesn't offer one
+    func testTheCreateListMakesAProjectOrEBooksWithNoProjectInFront() throws {
+        try XCTSkipIf((NSApp.delegate as? IFAppDelegate)?.frontmostProjectController != nil, "A project's window is in front")
         XCTAssertEqual(try rows(of: lists().create), [
             Row(title: IFUtility.localizedString("Create Project..."), url: nil, type: .createProject, hasImage: true),
-            Row(title: IFUtility.localizedString("Create Extension..."), url: nil, type: .createExtension, hasImage: true),
             Row(title: IFUtility.localizedString("Save Documentation as eBooks"), url: nil, type: .saveEPubs, hasImage: true),
         ])
     }
