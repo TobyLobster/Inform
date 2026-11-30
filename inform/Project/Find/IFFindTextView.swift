@@ -11,6 +11,10 @@ import Cocoa
 /// The groups of the last regular expression found, in any text view
 @MainActor private var groupsLastFound: NSArray?
 
+/// Where the last result that Replace All replaced ended, in the text as it was found in. A result that starts before
+/// it overlapped that one.
+@MainActor private var endOfLastResultReplaced = 0
+
 @objc(IFFindTextView) @implementation extension NSTextView {
 
     private final func find(_ phrase: String,
@@ -160,6 +164,11 @@ import Cocoa
         scrollRangeToVisible(matchRange)
         setSelectedRange(matchRange)
         showFindIndicator(for: matchRange)
+
+        // Replace puts this result's groups for \1 and so on, not those of the last match Find All found
+        if let groups = result.regexFoundGroups {
+            groupsLastFound = groups as NSArray
+        }
     }
 
     @objc(findAllMatches:ofType:inLocation:inFindController:withIdentifier:)
@@ -258,18 +267,26 @@ import Cocoa
         }
     }
 
+    /// Whether the view's delegate lets the text be changed. A running story's text view is editable while it waits
+    /// for a line of input, and keeps the text before the input as it is this way.
+    private final func delegateAllowsChange(in range: NSRange, to replacement: String) -> Bool {
+        return delegate?.textView?(self, shouldChangeTextIn: range, replacementString: replacement) ?? true
+    }
+
     func replaceFound(with match: String) {
         // Text that can't be edited isn't replaced
-        if !isEditable {
+        let selected = selectedRange()
+        if !isEditable || !delegateAllowsChange(in: selected, to: match) {
             NSSound.beep()
             return
         }
 
-        let selected = selectedRange()
         replaceFound(with: match, range: selected)
     }
 
     func beginReplaceAll(_ sender: IFFindController) {
+        endOfLastResultReplaced = 0
+
         // Begin an undo action for this operation
         undoManager?.beginUndoGrouping()
         undoManager?.setActionName(IFUtility.localizedString("Replace All"))
@@ -306,6 +323,12 @@ import Cocoa
         // Get the original match
         var matchRange = result.fileRange
 
+        // A result that overlapped one already replaced isn't replaced: the text there now is the replacement's, even
+        // if it reads the same
+        if matchRange.location < endOfLastResultReplaced {
+            return nil
+        }
+
         // Replacing an earlier match with something shorter can move one that overlapped it to before the start
         if matchRange.location + Int(offset.pointee) < 0 {
             return nil
@@ -316,6 +339,9 @@ import Cocoa
         // Check that the user hasn't edited the text since the match was made
         let currentText = ((textStorage?.string ?? "") as NSString).substring(with: matchRange)
         if !(currentText as NSString).isEqual(to: originalMatch) {
+            return nil
+        }
+        if !delegateAllowsChange(in: matchRange, to: replacement) {
             return nil
         }
 
@@ -346,6 +372,7 @@ import Cocoa
 
         // Perform the replacement
         replaceFindAllResult(replacement, range: matchRange)
+        endOfLastResultReplaced = NSMaxRange(result.fileRange)
 
         // Update the offset so future matches are replaced correctly
         offset.pointee += Int32((replacement as NSString).length) - Int32((originalMatch as NSString).length)
