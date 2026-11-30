@@ -353,4 +353,54 @@ final class IFNaturalIntelTests: XCTestCase {
         typeHeading("Section", before: "Chapter 1", in: storage)
         XCTAssertEqual(storage.string, text.replacingOccurrences(of: "Chapter 1", with: "Section 2 - \n\nChapter 1"))
     }
+
+    // MARK: - Typing in the whole source, which is changed before its lines are counted again
+
+    /// A space typed over a selection that runs from the middle of a line to the end of the source leaves less text
+    /// than the line had.
+    func testTypingASpaceOverTheRestOfTheSource() throws {
+        try skipUnlessNumbering()
+        let storage = registered(source)
+        let start = location(of: "Front", in: storage)
+        storage.replaceCharacters(in: NSRange(location: start, length: storage.length - start), with: " ")
+        XCTAssertEqual(storage.string, "\"Numbering\" by Tester\n\nChapter 1 - Doors\n\nSection 1 -  ")
+        XCTAssertEqual(try headings(in: storage).count, 3)
+        XCTAssertEqual(try headings(in: storage).last?.hasSuffix("Section 1 -  "), true)
+    }
+
+    /// A new line typed over such a selection is indented only if the line still ends with its colon.
+    func testTypingANewLineOverTheRestOfTheSource() throws {
+        try XCTSkipUnless(IFPreferences.shared.indentAfterNewline, "Indenting new lines is turned off in Inform's preferences")
+        let text = "\"Lines\" by Tester\n\nEvery turn:\n\tsay \"One.\";\n\tsay \"Two.\";\n"
+        for back in 0...4 {
+            let storage = registered(text)
+            let start = location(of: "Every turn:", in: storage) + 11 - back
+            storage.replaceCharacters(in: NSRange(location: start, length: storage.length - start), with: "\n")
+            XCTAssertEqual(storage.string, (text as NSString).substring(to: start) + (back == 0 ? "\n\t" : "\n"), "\(back) back")
+        }
+    }
+
+    /// The last line of the source, with no line ending, is indented after as any other.
+    func testANewLineAtTheEndOfTheSourceIsIndented() throws {
+        try XCTSkipUnless(IFPreferences.shared.indentAfterNewline, "Indenting new lines is turned off in Inform's preferences")
+        let text = "\"Last\" by Tester\n\nEvery turn:"
+        let storage = registered(text)
+        type("\n", at: storage.length, in: storage)
+        XCTAssertEqual(storage.string, text + "\n\t")
+
+        type("if the player is here:", at: storage.length, in: storage)
+        type("\n", at: storage.length, in: storage)
+        XCTAssertEqual(storage.string, text + "\n\tif the player is here:\n\t\t")
+    }
+
+    /// A number too big to count from is taken as no number, so the heading after it is left alone.
+    func testAHeadingAfterAHugeNumberIsLeftAlone() throws {
+        try skipUnlessNumbering()
+        for number in ["2147483647", "20261130120000"] {
+            let text = source.replacingOccurrences(of: "Section 2 - Back", with: "Section \(number) - Back")
+            let storage = registered(text)
+            typeHeading("Section", before: "Chapter 2", in: storage)
+            XCTAssertEqual(storage.string, text.replacingOccurrences(of: "Chapter 2", with: "Section \n\nChapter 2"), number)
+        }
+    }
 }

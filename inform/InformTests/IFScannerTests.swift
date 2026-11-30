@@ -93,6 +93,17 @@ final class IFScannerTests: XCTestCase {
         XCTAssertEqual(next("x*", in: "abxc"), NSRange(location: 2, length: 1))
     }
 
+    /// A match of no characters at the very end of the text is passed over too, and nothing is found after it.
+    func testSkipsAnEmptyMatchAtTheEndOfTheText() {
+        XCTAssertEqual(next("$", in: "abc"), notFound)
+        XCTAssertEqual(next(#"\b"#, in: "abc", from: 1), notFound)
+        XCTAssertEqual(next(#"\s*$"#, in: "abc"), notFound)
+        XCTAssertEqual(next(#"\z"#, in: "abc\n"), notFound)
+        XCTAssertEqual(next("c|$", in: "abc", from: 3), notFound)
+        XCTAssertEqual(previous("$", in: "abc", from: 3), notFound)
+        XCTAssertEqual(previous("b|$", in: "abc", from: 3), NSRange(location: 1, length: 1))
+    }
+
     /// ^ and $ match at the start and end of each line, as the Find window's help says, and not wherever
     /// the search starts.
     func testCaretAndDollarMatchAtLineStartsAndEnds() {

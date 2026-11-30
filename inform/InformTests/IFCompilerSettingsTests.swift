@@ -448,4 +448,54 @@ final class IFCompilerSettingsTests: XCTestCase {
         XCTAssertNil(gone)
         XCTAssertNil(setting?.compilerSettings)
     }
+
+    /// A value of the wrong type, as a damaged or hand-edited file may have, is taken as not there.
+    func testValuesOfTheWrongTypeGiveTheDefaults() throws {
+        let settings = IFCompilerSettings()
+        XCTAssertTrue(settings.restore(fromPlist: Data("""
+            <plist version="1.0"><dict>
+            <key>IFMiscSettings</key><dict>
+                <key>IFSettingStrict</key><array/>
+                <key>IFSettingInfix</key><dict/>
+                <key>IFSettingDEBUG</key><date>2026-11-30T12:00:00Z</date>
+                <key>IFSettingTestingTabHelpShown</key><data>AAEC</data>
+                <key>IFSettingTestingTabShownCount</key><array/>
+            </dict>
+            <key>IFOutputSettings</key><dict>
+                <key>IFSettingZCodeVersion</key><array/>
+                <key>IFSettingNobbleRng</key><dict/>
+                <key>IFSettingBasicInform</key><date>2026-11-30T12:00:00Z</date>
+                <key>IFSettingCreateBlorb</key><array/>
+            </dict>
+            <key>IFI7OutputSettings</key><dict>
+                <key>IFSettingCreateBlorb</key><array/>
+            </dict>
+            <key>IFAdvancedSettings</key><dict>
+                <key>IFSettingAllowLegacyExtensionDirectory</key><array/>
+            </dict>
+            </dict></plist>
+            """.utf8)))
+
+        XCTAssertTrue(settings.strict)
+        XCTAssertFalse(settings.infix)
+        XCTAssertTrue(settings.testingTabHelpShown)
+        XCTAssertEqual(settings.testingTabShownCount, 0)
+        XCTAssertEqual(settings.zcodeVersion, 256)
+        XCTAssertFalse(settings.nobbleRng)
+        XCTAssertFalse(settings.basicInform)
+        XCTAssertTrue(settings.allowLegacyExtensionDirectory)
+
+        // The settings shown in the Settings page read them too
+        let misc = IFMiscSettings()
+        misc.compilerSettings = settings
+        XCTAssertTrue(misc.strict)
+        XCTAssertFalse(misc.infix)
+        XCTAssertTrue(misc.debug)
+        let output = IFOutputSettings()
+        output.compilerSettings = settings
+        XCTAssertTrue(output.createBlorbForRelease)
+        let i7Output = IFI7OutputSettings()
+        i7Output.compilerSettings = settings
+        XCTAssertTrue(i7Output.createBlorbForRelease)
+    }
 }
