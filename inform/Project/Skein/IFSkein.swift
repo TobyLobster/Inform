@@ -25,6 +25,9 @@ import Cocoa
         return _previousCommands
     }
     var draggingItem: IFSkeinItem?
+    /// Where the winning knot is in the copy of the thread being dragged that a drop has added, for it to win if the
+    /// drag ends as a move
+    var draggedWinningItem: IFSkeinItem?
     var draggingSourceNeedsUpdating: Bool
 
     private weak var project: IFProject?

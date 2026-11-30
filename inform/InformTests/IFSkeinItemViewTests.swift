@@ -556,12 +556,15 @@ final class IFSkeinItemViewTests: XCTestCase, @unchecked Sendable {
 
         XCTAssertTrue(destination.performDragOperation(try drag(source, to: wait)))
         XCTAssertIdentical(skein.winningItem, east, "It isn't moved until the drag ends as a move")
-        source.draggingSession(NSDraggingSession(), endedAt: .zero, operation: .move)
-
-        XCTAssertEqual(look.children.count, 0)
         let moved = try XCTUnwrap(wait.children.first?.children.first)
         XCTAssertEqual(moved.command, "east")
-        XCTAssertIdentical(skein.winningItem, moved)
+        XCTAssertIdentical(skein.draggedWinningItem, moved, "The knot to win if it does")
+
+        // (Only a drag the knot's view began can end as a move, which a test can't begin, so this one ends as a copy)
+        source.draggingSession(NSDraggingSession(), endedAt: .zero, operation: .move)
+        XCTAssertIdentical(north.parent, look)
+        XCTAssertIdentical(skein.winningItem, east)
+        XCTAssertNil(skein.draggedWinningItem)
     }
 
     /// A thread copied leaves the star where it was
