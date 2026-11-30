@@ -32,7 +32,7 @@ extension IFI7OutputSettings {
             let result: Bool
 
             if let value {
-                result = value.boolValue!
+                result = value.boolValue ?? true
             } else {
                 result = true
             }

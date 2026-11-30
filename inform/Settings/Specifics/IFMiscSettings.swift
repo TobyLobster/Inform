@@ -52,7 +52,7 @@ extension IFMiscSettings {
             let setting = dictionary()?[IFSettingStrict] as AnyObject?
 
             if let setting {
-                return setting.boolValue!
+                return setting.boolValue ?? true
             } else {
                 return true
             }
@@ -68,7 +68,7 @@ extension IFMiscSettings {
             let setting = dictionary()?[IFSettingInfix] as AnyObject?
 
             if let setting {
-                return setting.boolValue!
+                return setting.boolValue ?? false
             } else {
                 return false
             }
@@ -84,7 +84,7 @@ extension IFMiscSettings {
             let setting = dictionary()?[IFSettingDEBUG] as AnyObject?
 
             if let setting {
-                return setting.boolValue!
+                return setting.boolValue ?? true
             } else {
                 return true
             }

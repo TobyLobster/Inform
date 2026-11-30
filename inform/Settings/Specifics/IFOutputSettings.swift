@@ -30,7 +30,7 @@ extension IFOutputSettings {
             let value = settings?.dictionary(for: type(of: self))[IFSettingCreateBlorb] as AnyObject?
 
             if let value {
-                return value.boolValue!
+                return value.boolValue ?? true
             } else {
                 return true
             }
