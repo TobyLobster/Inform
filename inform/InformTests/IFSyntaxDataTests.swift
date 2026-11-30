@@ -150,4 +150,11 @@ final class IFSyntaxDataTests: XCTestCase {
         defer { IFSyntaxManager.unregisterTextStorage(withNewline) }
         XCTAssertEqual(tabStops(storage), tabStops(withNewline))
     }
+
+    /// A table cut down to one row, which is no longer a table, loses its tab stops
+    func testATableCutToOneRowLosesItsTabStops() {
+        checkEdits([("apple\tred\t3\nbanana\tyellow\t4\ncherry\tdark red\t10\n", "")])
+        checkEdits([("name\tcolour\tprice\napple\tred\t3\nbanana\tyellow\t4\n", "")])
+        checkEdits([("banana\tyellow\t4\ncherry\tdark red\t10\n", ""), ("apple\tred\t3\n", "apple red 3\n")])
+    }
 }

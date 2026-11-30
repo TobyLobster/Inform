@@ -412,4 +412,17 @@ final class IFNaturalIntelTests: XCTestCase {
             XCTAssertEqual(storage.string, text.replacingOccurrences(of: "Chapter 2", with: "Section \n\nChapter 2"), number)
         }
     }
+
+    /// A heading replaced, with the lines before it, by a new line isn't left as a heading of the empty line at the end
+    func testAHeadingReplacedByANewLineIsGone() throws {
+        let storage = registered("\"Ending\" by Tester\n\nThe Hall is a room.\n\nChapter 1 - Doors")
+        XCTAssertEqual(try headings(in: storage).count, 2)
+
+        let start = location(of: "The Hall is a room.", in: storage) + 19
+        storage.replaceCharacters(in: NSRange(location: start, length: storage.length - start), with: "\n")
+
+        XCTAssertEqual(storage.string, "\"Ending\" by Tester\n\nThe Hall is a room.\n")
+        XCTAssertEqual(try headings(in: storage).count, 1)
+        XCTAssertEqual(try headings(in: storage).filter { $0.contains("Chapter") }, [])
+    }
 }

@@ -404,6 +404,22 @@ final class IFSkeinReportViewTests: XCTestCase {
         XCTAssertEqual(recorder.blessed.last?.bless, false)
     }
 
+    /// The bless button of a knot with no transcripts, which there's nothing to bless or curse, stays as it is
+    func testBlessingAKnotWithNoTranscriptsDoesNothing() throws {
+        let (_, north) = makeSkein()
+        let east = add("east", to: north, actual: "")
+        let report = makeReport(selecting: east)
+        let recorder = Recorder()
+        report.delegate = recorder
+        let button = try XCTUnwrap(entries(report).last?.blessButton)
+        XCTAssertEqual(button.tag, Int(east.uniqueId))
+        let state = button.blessState
+
+        NSApp.sendAction(try XCTUnwrap(button.action), to: button.target, from: button)
+        XCTAssertEqual(button.blessState, state)
+        XCTAssertEqual(recorder.blessed.count, 0)
+    }
+
     /// Only a bless button for a knot on the selected line blesses it
     func testBlessingWithSomethingElse() throws {
         let (_, north) = makeSkein()

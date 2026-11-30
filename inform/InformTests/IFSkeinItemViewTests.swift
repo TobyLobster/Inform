@@ -543,6 +543,44 @@ final class IFSkeinItemViewTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(view.draggingSession(session, sourceOperationMaskFor: .outsideApplication), [])
     }
 
+    /// A thread moved with the winning knot in it keeps its star, on the knot where it's moved to
+    func testMovingAThreadKeepsItsWinningKnot() throws {
+        let (look, north, wait) = makeSkein()
+        let east: IFSkeinItem = north.addChild(IFSkeinItem(skein: skein, command: "east"))
+        skein.winningItem = east
+        layOut()
+        let source = try knot(north)
+        let destination = try knot(wait)
+        skein.draggingItem = north
+        try putOnPasteboard(north)
+
+        XCTAssertTrue(destination.performDragOperation(try drag(source, to: wait)))
+        XCTAssertIdentical(skein.winningItem, east, "It isn't moved until the drag ends as a move")
+        let moved = try XCTUnwrap(wait.children.first?.children.first)
+        XCTAssertEqual(moved.command, "east")
+        XCTAssertIdentical(skein.draggedWinningItem, moved, "The knot to win if it does")
+
+        // (Only a drag the knot's view began can end as a move, which a test can't begin, so this one ends as a copy)
+        source.draggingSession(NSDraggingSession(), endedAt: .zero, operation: .move)
+        XCTAssertIdentical(north.parent, look)
+        XCTAssertIdentical(skein.winningItem, east)
+        XCTAssertNil(skein.draggedWinningItem)
+    }
+
+    /// A thread copied leaves the star where it was
+    func testCopyingAThreadLeavesItsWinningKnot() throws {
+        let (_, north, wait) = makeSkein()
+        skein.winningItem = north
+        let source = try knot(north)
+        let destination = try knot(wait)
+        skein.draggingItem = north
+        try putOnPasteboard(north)
+
+        XCTAssertTrue(destination.performDragOperation(try drag(source, to: wait)))
+        source.draggingSession(NSDraggingSession(), endedAt: .zero, operation: .copy)
+        XCTAssertIdentical(skein.winningItem, north)
+    }
+
     /// At the end of a drag the skein forgets the dragged knot, and is laid out again if a drop asked for that
     func testTheEndOfADrag() throws {
         let (look, north, _) = makeSkein()

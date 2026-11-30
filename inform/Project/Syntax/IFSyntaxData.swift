@@ -363,6 +363,13 @@ private let tab: unichar            = 0x09      // \t
                 intelData.insertLine(beforeLine: Int32(firstLine + 1))
             }
         }
+        // An empty last line, after the text's last newline, isn't highlighted, so nothing gathers from it again: with
+        // fewer new lines than old, a heading of a line replaced was left as one of that line
+        let finalLine = lineStarts.count - 1
+        if finalLine >= 0 && lineStarts.start(ofLine: finalLine) >= newFullLength {
+            intelData.clearSymbols(forLines: NSRange(location: finalLine, length: 1))
+        }
+
         lineStyles.replaceLines(after: firstLine, through: lastLine, with: nNewLines)
 
         // Update the line states

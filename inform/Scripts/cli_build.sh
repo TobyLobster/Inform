@@ -90,8 +90,13 @@ elif [ -f "${BASELINE}" ]; then
 fi
 
 if [ "${UPDATE_BASELINE}" = "YES" ] && [ -n "${CLEAN}" ]; then
-    cp "${WARNINGS}" "${BASELINE}"
-    echo "Baseline updated."
+    # A build that failed may not have got as far as every warning
+    if [ ${RESULT} -eq 0 ]; then
+        cp "${WARNINGS}" "${BASELINE}"
+        echo "Baseline updated."
+    else
+        echo "Baseline not updated: the build failed."
+    fi
 fi
 
 echo

@@ -77,6 +77,8 @@ NS_SWIFT_UI_ACTOR
 // Dragging
 /// Current item being dragged
 @property (nonatomic, nullable) IFSkeinItem*   draggingItem;
+/// Where the winning knot is in the copy of the dragged thread that a drop has added
+@property (nonatomic, nullable) IFSkeinItem*   draggedWinningItem;
 /// Used to animate after dragging
 @property (nonatomic) BOOL           draggingSourceNeedsUpdating;
 

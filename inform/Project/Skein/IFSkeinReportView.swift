@@ -326,6 +326,11 @@ import AppKit
             var layoutItem = rootTree?.leafSelectedLine
             while let item = layoutItem {
                 if item.item.uniqueId == uniqueId {
+                    // A knot with no transcripts has nothing to bless or curse, so its button stays as it was
+                    if (item.item.actual ?? "").isEmpty && (item.item.ideal ?? "").isEmpty {
+                        button.toggleBlessState()
+                        break
+                    }
                     if delegate?.responds(to: #selector(IFSkeinReportBlessDelegate.setItemBlessed(_:bless:))) ?? false {
                         delegate?.setItemBlessed(item.item, bless: !button.blessState)
                     }

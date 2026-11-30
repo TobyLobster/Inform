@@ -544,6 +544,11 @@ private let testMeTextColor = NSColor(calibratedRed: 0.8,
                 skeinView?.selectedItem = skein?.draggingItem?.parent
             }
 
+            // The winning knot moves with its thread
+            if let movedWinningItem = skein?.draggedWinningItem {
+                skein?.winningItem = movedWinningItem
+            }
+
             // Finish the move operation by removing the source items
             skein?.draggingItem?.removeFromParent()
             skein?.draggingSourceNeedsUpdating = true
@@ -555,6 +560,7 @@ private let testMeTextColor = NSColor(calibratedRed: 0.8,
             skein?.draggingSourceNeedsUpdating = false
         }
         skein?.draggingItem = nil
+        skein?.draggedWinningItem = nil
     }
 
     // MARK: - NSDraggingDestination protocol
@@ -649,7 +655,25 @@ private let testMeTextColor = NSColor(calibratedRed: 0.8,
                                                                     from: data) else { return false }
 
         // Add this as a child of the old item
-        _ = destinationItem.addChild(newItem)
+        let added = destinationItem.addChild(newItem)
+
+        // The winning knot, if it's in the thread dragged, is found in the copy added, which wins in its place if the
+        // drag ends as a move: the thread dragged is then taken out of the skein
+        skein?.draggedWinningItem = nil
+        if isDragToSameSkein(sender), let dragged = skein?.draggingItem, let winning = skein?.winningItem,
+           dragged.hasDescendant(winning) {
+            var path: [IFSkeinItem] = []
+            var item = winning
+            while item !== dragged, let parent = item.parent {
+                path.insert(item, at: 0)
+                item = parent
+            }
+            var copy: IFSkeinItem? = added
+            for step in path {
+                copy = copy?.children.first { $0.command == step.command && $0.isTestSubItem == step.isTestSubItem }
+            }
+            skein?.draggedWinningItem = copy
+        }
 
         // If source and destination of the drag are in different skeins, update the destination skein
         // otherwise we leave the update for the source drag protocol to update the skein, since it may

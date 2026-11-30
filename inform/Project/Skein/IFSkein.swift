@@ -25,6 +25,9 @@ import Cocoa
         return _previousCommands
     }
     var draggingItem: IFSkeinItem?
+    /// Where the winning knot is in the copy of the thread being dragged that a drop has added, for it to win if the
+    /// drag ends as a move
+    var draggedWinningItem: IFSkeinItem?
     var draggingSourceNeedsUpdating: Bool
 
     private weak var project: IFProject?
@@ -420,6 +423,7 @@ import Cocoa
     // Read XML Data into Skein
     func parseXmlData(_ data: Data) -> Bool {
         let xmlDoc: XMLDocument
+        var readData = data
         do {
             xmlDoc = try XMLDocument(data: data,
                                      options: [])
@@ -433,6 +437,22 @@ import Cocoa
                 return false
             }
             xmlDoc = cleaned
+            readData = Data(IFSkein.withoutCharactersXMLCantHold(text).utf8)
+        }
+
+        // XMLDocument reads a transcript of only white space as empty, whatever it's asked to keep, so those are read
+        // again another way, when one is found empty
+        var whiteSpaceTexts: IFSkeinWhiteSpaceTexts? = nil
+        func transcript(_ element: String, of item: XMLElement, nodeId: String) -> String? {
+            guard let found = IFSkein.firstChildOf(item, withName: element) else { return nil }
+            let text = found.stringValue
+            if text?.isEmpty ?? true {
+                if whiteSpaceTexts == nil {
+                    whiteSpaceTexts = IFSkeinWhiteSpaceTexts(data: readData)
+                }
+                return whiteSpaceTexts?.texts[nodeId]?[element] ?? text
+            }
+            return text
         }
 
         if xmlDoc.rootElement()?.name != "Skein" {
@@ -456,8 +476,8 @@ import Cocoa
 
             var command = IFSkein.firstChildOf(item, withName: "command")?.stringValue
             let annotation = IFSkein.firstChildOf(item, withName: "annotation")?.stringValue
-            let actual  = IFSkein.firstChildOf(item, withName: "result")?.stringValue
-            let ideal   = IFSkein.firstChildOf(item, withName: "commentary")?.stringValue
+            let actual  = transcript("result", of: item, nodeId: itemNodeId)
+            let ideal   = transcript("commentary", of: item, nodeId: itemNodeId)
 
             if command == nil {
                 //NSLog(@"IFSkein: Warning: item with no command found");
@@ -652,6 +672,49 @@ import Cocoa
             }
 
             return xmlDoc.xmlString(options: .nodePrettyPrint)
+        }
+    }
+}
+
+/// The transcripts in a skein file that are only white space, by their knot's node and their element's name, read with
+/// XMLParser, which keeps them where XMLDocument doesn't
+private final class IFSkeinWhiteSpaceTexts: NSObject, XMLParserDelegate {
+    private(set) var texts: [String: [String: String]] = [:]
+    private var nodeId: String?
+    private var element: String?
+    private var text = ""
+
+    init(data: Data) {
+        super.init()
+        let parser = XMLParser(data: data)
+        parser.delegate = self
+        parser.parse()
+    }
+
+    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
+                qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
+        if elementName == "item" {
+            nodeId = attributeDict["nodeId"]
+        } else if nodeId != nil && (elementName == "result" || elementName == "commentary") {
+            element = elementName
+            text = ""
+        }
+    }
+
+    func parser(_ parser: XMLParser, foundCharacters string: String) {
+        if element != nil {
+            text += string
+        }
+    }
+
+    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+        if elementName == element {
+            if let nodeId, !text.isEmpty, text.allSatisfy(\.isWhitespace) {
+                texts[nodeId, default: [:]][elementName] = text
+            }
+            element = nil
+        } else if elementName == "item" {
+            nodeId = nil
         }
     }
 }
