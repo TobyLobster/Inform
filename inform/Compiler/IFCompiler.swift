@@ -319,14 +319,23 @@ extension IFCompiler {
         stdErrH.waitForDataInBackgroundAndNotify()
     }
 
+    /// Stops a build that's running, and drops the stages it had left to run, so that the next build has only its
+    /// own: one begun as Inform 7 ran went on to run the stopped build's Inform 6. Called before another build's
+    /// stages are added. Does nothing between builds, when stages added are the next build's.
+    func abandonBuild() {
+        guard let theTask, theTask.isRunning else {
+            return
+        }
+        NotificationCenter.default.removeObserver(self)
+        theTask.terminate()
+        self.theTask = nil
+        runQueue.removeAll()
+    }
+
     func prepareForLaunch(withBlorbStage makeBlorb: Bool, testCase: String?) -> Bool {
         // Kill off any old tasks...
-        if let theTask {
-            if theTask.isRunning {
-                theTask.terminate()
-            }
-            self.theTask = nil
-        }
+        abandonBuild()
+        theTask = nil
 
         // There are no problems
         _problemsURL = nil
@@ -399,12 +408,8 @@ extension IFCompiler {
 
     func launchWith(inTestStage path: String, command: String, testCase: String) -> Bool {
         // Kill off any old tasks...
-        if let theTask {
-            if theTask.isRunning {
-                theTask.terminate()
-            }
-            self.theTask = nil
-        }
+        abandonBuild()
+        theTask = nil
 
         // There are no problems
         _problemsURL = nil

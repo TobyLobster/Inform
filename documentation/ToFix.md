@@ -16,15 +16,10 @@ Each says how it was found, and none has been seen in the app unless it says so.
 
 ## Found reading the app's code (30 November 2026)
 
-Found reading all of the app's Swift, a folder at a time. The ones that stopped the app or lost work are fixed (see the plan's Phase 4). Of those left, the ones under "Building and running", apart from the story that ends, and the launcher's were read again in the code afterwards; the rest were read once. The ones marked "by script" had their premise shown by a small program outside the app. None has a test yet, and none was run in the app. Those marked "unverified" rest on something only the app can show.
+Found reading all of the app's Swift, a folder at a time. The ones that stopped the app, lost work, or went wrong building and running a story are fixed (see the plan's Phase 4). Of those left, the launcher's was read again in the code afterwards; the rest were read once. The ones marked "by script" had their premise shown by a small program outside the app. None has a test yet, and none was run in the app. Those marked "unverified" rest on something only the app can show.
 
 ### Building and running
 
-- **Test Me, Replay Entire Skein or Export iFiction Record during a compile runs the old compile's next stage.** They're enabled while the compiler runs, which the plan says "stops that compile and starts another". `IFCompiler.prepareForLaunch` stops the task but queues stages only when the queue is empty, and during Inform 7 it still holds Inform 6, so Inform 6 alone runs, on the last build's `auto.inf` (or fails without one). The old story is tested, and counts as up to date until the source is saved again.
-- **`compiling` stays true when the first stage can't be run.** `performCompile` calls `theCompiler.launch()` and then sets `compiling = true`; a stage that can't run posts `IFCompilerFinished` inside `launch()`, which sets it false first. Go, Release, Replay and Refresh Index then stay disabled. With "Run build.sh" on and no `~/build.sh`, Go does it.
-- **Refresh Index counts as a compile of the story.** It runs only Inform 7, but `compileDidStart(forRelease: false)` and `compileDidSucceed()` are still called, so after Release and then Refresh Index, Go runs the story made for release (what 8eecbb4f fixed, by another way), and in an extension project a newly chosen test case runs the last one's story.
-- **Stop during an extension project's test run leaves the run unfinished.** `stopProcess` ends the story but not the `IFTestCaseRun`, which only moves on from `inputSourceHasFinished` or a failed compile. Test Me and the replays stay disabled and "Testing n of m" stays up; the status view's cancel is only read at the next test case.
-- **Playing to a knot beyond a "test me" types its commands again.** `IFSkein.inputSource(from:to:)` and `IFGamePage.setPointToRunTo` take the command of every knot on the way, the test's own among them, so the story runs them twice and the knots typed after them are added as a new thread.
 - **A story that ends by itself isn't noticed.** `IFGamePage` has `taskHasStarted` but not `GlkViewDelegate`'s `taskHasFinished` or `taskHasCrashed`, so after QUIT the Stop button and "Story started at" stay. Zoom's side wasn't checked. Probably as it always was.
 
 ### Editing and finding

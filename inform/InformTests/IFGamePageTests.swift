@@ -166,6 +166,28 @@ final class IFGamePageTests: XCTestCase, @unchecked Sendable {
 
     // MARK: - Commands to type
 
+    /// The commands of a "test me" command aren't typed after it, as the story runs them itself.
+    func testPlayingToAKnotBeyondATestCommandDoesntTypeTheTestsCommands() throws {
+        let skein: IFSkein = IFSkein(project: nil)
+        let test: IFSkeinItem = skein.rootItem.addChild(IFSkeinItem(skein: skein, command: "test me"))
+        let north: IFSkeinItem = test.addChild(IFSkeinItem(skein: skein, command: "north"))
+        north.isTestSubItem = true
+        let south: IFSkeinItem = north.addChild(IFSkeinItem(skein: skein, command: "south"))
+        south.isTestSubItem = true
+        let look: IFSkeinItem = south.addChild(IFSkeinItem(skein: skein, command: "look"))
+        let jump: IFSkeinItem = look.addChild(IFSkeinItem(skein: skein, command: "jump"))
+
+        let page: IFGamePage = IFGamePage(projectController: nil)
+        page.setPointToRunTo(jump)
+        XCTAssertEqual(try typedCommands(page), ["test me", "look", "jump"])
+        page.setPointToRunTo(south)
+        XCTAssertEqual(try typedCommands(page), ["test me"])
+
+        XCTAssertEqual(typed(try XCTUnwrap(IFSkein.inputSource(from: skein.rootItem, to: jump))), ["test me", "look", "jump"])
+        XCTAssertEqual(typed(try XCTUnwrap(IFSkein.inputSource(from: test, to: jump))), ["look", "jump"])
+        XCTAssertEqual(typed(try XCTUnwrap(IFSkein.inputSource(from: skein.rootItem, to: north))), ["test me"])
+    }
+
     func testPlayingToAKnotTypesTheCommandsFromTheStart() throws {
         let skein: IFSkein = IFSkein(project: nil)
         let look: IFSkeinItem = skein.rootItem.addChild(IFSkeinItem(skein: skein, command: "look"))

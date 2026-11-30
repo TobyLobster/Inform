@@ -151,10 +151,23 @@ import Foundation
         // Enforce a delay to let current task finish gracefully before starting another
         Timer.scheduledTimer(timeInterval: 0.0,
                              target: self,
-                             selector: #selector(startNextTestCase),
+                             selector: #selector(startNextTestCaseOfRun),
                              userInfo: nil,
                              repeats: false)
         return true
+    }
+
+    /// Starts the next test case, unless the run was stopped while the compiler finished
+    @objc private final func startNextTestCaseOfRun() {
+        if currentTestCaseIndex != -1 {
+            startNextTestCase()
+        }
+    }
+
+    func stop() {
+        if currentTestCaseIndex != -1 {
+            finishRun()
+        }
     }
 
     /// Ends the run, and tells the delegate

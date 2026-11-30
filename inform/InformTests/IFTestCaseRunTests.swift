@@ -229,6 +229,36 @@ final class IFTestCaseRunTests: XCTestCase {
                                          "finished at -1, 0 tested"])
     }
 
+    /// Stopping the story ends the run, which would otherwise wait for the story to ask for a command.
+    func testStoppingEndsARunUnderWay() {
+        let (run, delegate) = makeRun(testCases: ["a", "b", "c"], from: 0, to: 2)
+        run.stop()
+        XCTAssertEqual(delegate.events, [], "There's no run to stop")
+
+        run.startNextTestCase()
+        run.testCaseWasPlayed(withReport: report(0))
+        run.stop()
+        XCTAssertEqual(run.currentIndex, -1)
+        XCTAssertEqual(delegate.events, ["test 0, 1 of 3",
+                                         "test 1, 2 of 3",
+                                         "finished at -1, 1 tested"])
+
+        run.stop()
+        XCTAssertEqual(delegate.events.count, 3, "It's stopped once")
+    }
+
+    /// A run stopped as the compiler finishes with a test case that didn't compile doesn't start again.
+    func testARunStoppedAfterATestCaseDidntCompileTestsNoMore() {
+        let (run, delegate) = makeRun(testCases: ["a", "b", "c"], from: 0, to: 2)
+        run.startNextTestCase()
+        run.testCaseDidntCompile(withReport: report(0))
+        run.stop()
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+
+        XCTAssertEqual(delegate.events, ["test 0, 1 of 3",
+                                         "finished at -1, 0 tested"])
+    }
+
     func testTheRunEndsAtATestCaseTheDelegateDoesntHave() {
         let (run, delegate) = makeRun(testCases: ["a"], from: 0, to: 2)
         run.startNextTestCase()

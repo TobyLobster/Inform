@@ -249,7 +249,10 @@ private final class IFSemiTransparentView: NSView {
 
         var item = item
         while let current = item, current.parent != nil {
-            commands.insert(current.command, at: 0)
+            // (The story runs the commands of a "test me" command itself)
+            if !current.isTestSubItem {
+                commands.insert(current.command, at: 0)
+            }
             item = current.parent
         }
         setTestCommands(commands)

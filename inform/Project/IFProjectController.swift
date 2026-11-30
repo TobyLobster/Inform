@@ -68,6 +68,9 @@ private typealias IFOpenPanelProperty = ReferenceWritableKeyPath<IFProjectContro
 
     private final var testAllProgress: IFProgress?
 
+    /// Whether the compile begun last makes the story, as refreshing the index doesn't
+    private final var compilingStory: Bool = true
+
     private final var extensionURL: NSURL?
     private final var inbuildAction: String
 
@@ -555,9 +558,15 @@ private typealias IFOpenPanelProperty = ReferenceWritableKeyPath<IFProjectContro
                 theCompiler.clearConsole()
             }
 
-            compileCheck.compileDidStart(forRelease: release)
-            theCompiler.launch()
+            // (Refreshing the index writes no story, so it isn't a compile of one)
+            compilingStory = !onlyRefresh
+            if compilingStory {
+                compileCheck.compileDidStart(forRelease: release)
+            }
+
+            // (Set first, as a compile whose first stage can't be run finishes as it's launched)
             compiling = true
+            theCompiler.launch()
         } else {
             let version = doc?.settings.compilerVersion ?? ""
             let message = String(format: IFUtility.localizedString("One possibility is that the project's language version '%@' is not available. Try setting the language version in Settings."),
@@ -800,6 +809,13 @@ private typealias IFOpenPanelProperty = ReferenceWritableKeyPath<IFProjectContro
         for pane in projectPanes ?? [] {
             pane.stopRunningGame()
         }
+
+        // A run through an extension project's test cases ends with the story, which would otherwise never ask for the
+        // command that moves the run on, leaving it unfinished
+        if isCurrentlyTesting {
+            testAllProgress?.cancel()
+            testCaseRun.stop()
+        }
     }
 
     @IBAction func openMaterials(_ sender: Any?) {
@@ -972,7 +988,9 @@ private typealias IFOpenPanelProperty = ReferenceWritableKeyPath<IFProjectContro
         }
 
         if exitCode == 0 {
-            compileCheck.compileDidSucceed()
+            if compilingStory {
+                compileCheck.compileDidSucceed()
+            }
             // Success!
             if let compileFinishedAction {
                 IFUtility.perform(compileFinishedAction, object: self)

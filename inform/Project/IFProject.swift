@@ -691,6 +691,10 @@ extension IFProject {
         let buildBlorb = release && buildBlorbSetting()
 
         let theCompiler = compiler
+
+        // A compile that's running is stopped, and gives way to this one
+        theCompiler.abandonBuild()
+
         theCompiler.setBuild(forRelease: release,
                              forTesting: releaseForTesting)
         theCompiler.settings = settings
