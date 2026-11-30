@@ -56,6 +56,7 @@ NS_SWIFT_UI_ACTOR
 /// Used to detect whether the skein actually changed due to executing a command in a story,
 /// which then is used to mark the document as changed, ie. needing save.
 -(void) setSkeinChanged;
+-(void) projectDidChange;
 
 // Notification of change
 - (void) postSkeinChangedWithAnimate: (BOOL) animate

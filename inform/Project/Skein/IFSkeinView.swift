@@ -855,6 +855,9 @@ private let kSkeinMinEditFieldWidth: CGFloat = 40.0    // Smallest width for edi
                 _skein?.winningItem = contextItem
             }
 
+            // The winning knot is saved with the skein
+            _skein?.projectDidChange()
+
             if let oldWinningItem {
                 // redraw the old item, to remove the winning item star icon
                 let oldWinningView = skeinViewChildren.itemView(for: oldWinningItem)

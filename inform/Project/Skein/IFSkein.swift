@@ -73,6 +73,11 @@ import Cocoa
         skeinChanged = true
     }
 
+    /// Marks the project as changed, for a change to the skein that isn't undone, as choosing the winning knot
+    func projectDidChange() {
+        project?.updateChangeCount(.changeDone)
+    }
+
     @objc(postSkeinChangedWithAnimate:keepActiveVisible:)
     func postChanged(withAnimate animate: Bool,
                      keepActiveVisible: Bool) {
