@@ -37,10 +37,8 @@ Found reading all of the app's Swift, a folder at a time. The ones that stopped 
 
 ### Build scripts
 
-Reported only, as they touch signing.
-
-- **`post_archive.sh` can package the last archive's app.** The export's exit status isn't checked, only whether `$TMPDIR/Export/Inform.app` exists, and that folder is never emptied, so after a failed export the DMG is made from the app exported before, and "OK" is printed.
-- **`final_build_phase.sh` and `compiler_injection.sh`** don't quote `${TARGET_BUILD_DIR}`, `${SRCROOT}` and the rest, and `eval` splits paths again, so a checkout in a folder with a space in its name fails; without `set -e` on an ordinary build, a `codesign` or `cp` that fails is passed over and "Signed!" still printed; and `CODESIGN_ALLOCATE` is fixed at `/Applications/Xcode.app`.
+- **`final_build_phase.sh` has `CODESIGN_ALLOCATE` fixed at `/Applications/Xcode.app`,** which is wrong for an Xcode kept elsewhere; `xcrun --find codesign_allocate` would find it. Left as it is for now, as the maintainer chose.
+- **The scheme's post-archive action doesn't quote `${WORKSPACE_PATH}`** as it runs `post_archive.sh`, so archiving from a checkout in a folder with a space in its name wouldn't run it. The build scripts themselves now quote their paths.
 
 ## Zoom and CocoaGlk
 

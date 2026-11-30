@@ -18,7 +18,7 @@ export RESOURCE_AREA="${SRCROOT}/Resources"
 # Create useful shortcut to App. Not used here, but used when running Distribution/build-dist.sh
 # (which creates a DMG file for distribution outside the MAS) to find the Inform App
 if [ "${INFORM_APP_SYMLINK}" = "YES" ]; then
-    ln -sf ${INFORM_APP_DIR}/Inform.app ${SRCROOT}/..
+    ln -sf "${INFORM_APP_DIR}/Inform.app" "${SRCROOT}/.."
 fi
 
 #
@@ -37,16 +37,15 @@ else
     echo INFORM_CORE = $INFORM_CORE
     pwd
 
-    # If any following commands returns a non-zero result, exit
-    set -e
+    # (If any following commands returns a non-zero result, the build stops: final_build_phase.sh sets that)
 
     # If we have not already built Inform into our app (e.g. on a clean build), we clean out
     # the staging area, and (further down) run 'make force' on Inform to ensure everything is
     # copied fresh.
     # Otherwise we do a regular 'make all' on Inform (which is quicker to execute).
     TESTFILE="${INFORM_APP_DIR}/${CONTENTS_FOLDER_PATH}/MacOS/ni"
-    echo $TESTFILE
-    if [ -f $TESTFILE ];
+    echo "$TESTFILE"
+    if [ -f "$TESTFILE" ];
     then
         # Do nothing
         :
@@ -76,7 +75,7 @@ else
     # Build Inform Core. This also copies the interpreters for testing extensions into the
     # TempStagingArea, and GLULXENAME gives the Glulx one the name the app uses. (Both are
     # replaced further down by builds for both architectures.)
-    if [ -f $TESTFILE ];
+    if [ -f "$TESTFILE" ];
     then
         # Incremental build
         echo 'make all'
@@ -218,7 +217,7 @@ echo Copy resources from StagingArea - start
 # Remove the app's Internal folder first, because the copy doesn't remove files that Inform Core
 # no longer has, and Inform finds anything left there (such as old kits) when compiling a project.
 rm -rf "${INFORM_APP_DIR}/Inform.app/Contents/Resources/Internal"
-cp -rf ${STAGING_AREA} ${INFORM_APP_DIR}/Inform.app
+cp -rf "${STAGING_AREA}" "${INFORM_APP_DIR}/Inform.app"
 
 # For the same reason, remove pages of the documentation that Inform Core no longer writes, which earlier builds may
 # have put in the app.
@@ -229,7 +228,7 @@ cp -rf ${STAGING_AREA} ${INFORM_APP_DIR}/Inform.app
 # doesn't protect kits inside its extensions from being rebuilt, and the copy above gives their
 # sources and binaries the same timestamps.
 KIT_BINARY_TIME=$(date -v+1S +%Y%m%d%H%M.%S)
-find "${INFORM_APP_DIR}/Inform.app/Contents/Resources/Internal" -name "*.interb" -exec touch -t ${KIT_BINARY_TIME} {} +
+find "${INFORM_APP_DIR}/Inform.app/Contents/Resources/Internal" -name "*.interb" -exec touch -t "${KIT_BINARY_TIME}" {} +
 
 # Record the version of Inform Core in the app (such as 10.2.0), taken from its ni. The app shows it
 # in the toolbar, and uses it to choose the compiler for a project's language version.
