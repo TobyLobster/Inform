@@ -217,6 +217,22 @@ final class IFAdvancedPreferencesTests: XCTestCase {
         XCTAssertTrue(cleaning.alsoCleanIndexFiles.isEnabled)
     }
 
+    /// Turning off cleaning build files and turning it on again leaves cleaning index files as it was chosen, though its
+    /// check box is off while it's disabled
+    func testCleaningIndexFilesIsKeptWhileCleaningBuildFilesIsOff() throws {
+        let (_, preferences, _, controls) = try makePane(["cleanProjectOnClose": true, "alsoCleanIndexFiles": true])
+
+        click(controls.cleanBuildFiles)
+        XCTAssertFalse(preferences.cleanProjectOnClose)
+        XCTAssertFalse(isOn(controls.alsoCleanIndexFiles))
+        XCTAssertTrue(preferences.alsoCleanIndexFiles)
+
+        click(controls.cleanBuildFiles)
+        XCTAssertTrue(preferences.cleanProjectOnClose)
+        XCTAssertTrue(preferences.alsoCleanIndexFiles)
+        XCTAssertTrue(isOn(controls.alsoCleanIndexFiles))
+    }
+
     /// Rebuilding the compiler and the debugging Public Library don't work in the sandbox
     func testSomeCheckBoxesAreHiddenInTheSandbox() throws {
         let (_, _, _, controls) = try makePane()

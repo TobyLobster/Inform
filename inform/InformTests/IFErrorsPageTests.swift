@@ -349,6 +349,19 @@ final class IFErrorsPageTests: XCTestCase, @unchecked Sendable {
         watcher.onFinish = nil
     }
 
+    /// Going back to a page while no web view is shown, as with the console in front, loads nothing, and the next
+    /// page shown is still recorded
+    func testGoingBackWithNoWebViewShownLeavesTheNextPageRecorded() throws {
+        let recorder = Recorder()
+        let page = try makePage(visible: true, recorder: recorder)
+        XCTAssertNil(page.compilerController.currentWebView)
+
+        page.openHistoricalURL(URL(string: "inform:/Problems.html"))
+        let asked = recorder.timesAsked
+        _ = try showPage("Problems.html", in: page)
+        XCTAssertEqual(recorder.timesAsked, asked + 2, "To switch to the page, and to show the page")
+    }
+
     /// While the page is visible, each page that the compiler controller's web views show is recorded in the
     /// history, so that going back switches to the page and shows it again, which isn't recorded
     func testThePagesShownAreRecorded() throws {

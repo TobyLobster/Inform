@@ -955,6 +955,22 @@ final class IFSkeinViewTests: XCTestCase {
         XCTAssertNil(skein.winningItem)
     }
 
+    /// Setting the winning command is a change to the project, which is saved with it
+    func testSettingTheWinningCommandChangesTheSkein() throws {
+        let project = IFProject()
+        defer { project.close() }
+        let skein: IFSkein = IFSkein(project: project)
+        let look = add("look", to: skein.rootItem, in: skein, actual: "A room.\n>")
+        let (window, skeinView) = makeSkeinView(skein)
+        defer { window.close() }
+        project.updateChangeCount(.changeCleared)
+        XCTAssertFalse(project.isDocumentEdited)
+
+        try choose("Set Winning Command", for: look, in: skeinView)
+        XCTAssertIdentical(skein.winningItem, look)
+        XCTAssertTrue(project.isDocumentEdited)
+    }
+
     func testBlessing() throws {
         let (skein, look, north, wait) = makeSkein()
         let (window, skeinView) = makeSkeinView(skein)

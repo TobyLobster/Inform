@@ -146,6 +146,28 @@ final class IFProjectSkeinsTests: XCTestCase {
         XCTAssertEqual((skeins.skeins[1] as? IFSkein)?.rootItem.command, "Café")
     }
 
+    /// Titling the skeins isn't an edit: it's not left on the undo stack, where Undo would take the titles off again
+    func testTitlingTheSkeinsCantBeUndone() throws {
+        let project = try openExtensionProject()
+        let undoManager = try XCTUnwrap(project.undoManager)
+        undoManager.groupsByEvent = false
+        let skeins = IFProjectSkeins(project: project)
+        skeins.selectSkein(0)
+        skeins.selectSkein(1)
+        // (Reading a project titles each skein with the project's name, which showing one then changes)
+        for case let skein as IFSkein in skeins.skeins {
+            skein.rootItem.command = "Lamplighting"
+        }
+        undoManager.removeAllActions()
+
+        undoManager.beginUndoGrouping()
+        skeins.selectSkein(0)
+        undoManager.endUndoGrouping()
+
+        XCTAssertEqual((skeins.skeins[1] as? IFSkein)?.rootItem.command, "Café")
+        XCTAssertFalse(undoManager.canUndo)
+    }
+
     /// The project's undo manager, with an action on the skein given, as editing it leaves
     private func undoManager(of project: IFProject, withAnActionOn skein: IFSkein?) throws -> UndoManager {
         let undoManager = try XCTUnwrap(project.undoManager)
