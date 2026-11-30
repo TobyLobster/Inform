@@ -59,6 +59,8 @@ NS_SWIFT_UI_ACTOR
 /// The preferences it follows: the shared ones, unless it's given others
 @property (atomic, strong) IFPreferences *preferences;
 
+/// Stops a build that's running and drops the stages it had left, before another build's stages are added
+- (void) abandonBuild;
 /// Prepares the first task for launch
 - (BOOL) prepareForLaunchWithBlorbStage: (BOOL) makeBlorb testCase:(nullable NSString*) testCase;
 /// \c YES if a compiler is running
