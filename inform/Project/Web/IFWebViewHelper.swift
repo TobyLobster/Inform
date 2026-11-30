@@ -190,7 +190,7 @@ private let resourcePathsByLowercaseName: [String: String] = {
             }
 
             if lineNumber >= 0 {
-                projectController?.move(toSourceFileLine: lineNumber)
+                projectController?.move(toLine: lineNumber, inSourceFile: sourceFile)
             }
             projectController?.removeHighlights(of: .error)
             projectController?.highlightSourceFileLine(lineNumber,

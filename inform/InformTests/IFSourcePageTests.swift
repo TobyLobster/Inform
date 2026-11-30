@@ -398,6 +398,29 @@ final class IFSourcePageTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(textView.selectedRange(), hall)
     }
 
+    /// With a section shown alone, undoing puts back the text pasted over, which is found in the section's own text
+    func testUndoesPastingSourceCodeInASectionShownAlone() throws {
+        // (In tests the undo manager's groups for events don't end, so each step has a group of its own)
+        try undo.groupsByEvent = false
+        putCursor(before: "Yard is")
+        try undo.beginUndoGrouping()
+        page.showCurrentSectionOnly(nil)
+        try undo.endUndoGrouping()
+        XCTAssertEqual(textView.string, chapter2)
+        let yard = (textView.string as NSString).range(of: "The Yard")
+        textView.setSelectedRange(yard)
+
+        try undo.beginUndoGrouping()
+        page.pasteSourceCode("The Stable Yard")
+        try undo.endUndoGrouping()
+        XCTAssertEqual(try storage.string, story.replacingOccurrences(of: "The Yard is", with: "The Stable Yard is"))
+
+        try undo.undo()
+        XCTAssertEqual(try storage.string, story)
+        XCTAssertEqual(textView.string, chapter2)
+        XCTAssertEqual(textView.selectedRange(), yard)
+    }
+
     // MARK: - Showing one section
 
     func testShowsTheCurrentSectionOnly() throws {

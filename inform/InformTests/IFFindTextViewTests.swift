@@ -6,6 +6,20 @@
 import XCTest
 
 /// Not finding a match beeps, so some of these tests do.
+/// A text view's delegate that lets only the text from a position on be changed, as a Glk text window's does while it
+/// waits for a line of input
+private final class TranscriptKeeper: NSObject, NSTextViewDelegate {
+    let inputPosition: Int
+
+    init(inputPosition: Int) {
+        self.inputPosition = inputPosition
+    }
+
+    func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {
+        return affectedCharRange.location >= inputPosition
+    }
+}
+
 @MainActor
 final class IFFindTextViewTests: XCTestCase {
 
@@ -308,6 +322,51 @@ final class IFFindTextViewTests: XCTestCase {
         let (newResults, _) = replaceAll(results, with: "b", in: textView)
         XCTAssertEqual(textView.string, "xbb")
         XCTAssertEqual(newResults.map { $0 != nil }, [true, false, true])
+    }
+
+    /// A result that overlapped one already replaced isn't replaced, even when the replacement leaves its text there
+    /// again: each replacement is of text that was there before, not of what was just put in
+    func testReplacingAllDoesntReplaceWhatItPutIn() throws {
+        for (text, find, replacement, expected) in [("x---y", "--", "-", "x--y"),
+                                                    ("a    b", "  ", " ", "a  b"),
+                                                    ("aaaa", "aa", "a", "aa"),
+                                                    ("aaaa", "aa", "aaa", "aaaaaa")] {
+            let textView = makeTextView(text)
+            let results = try XCTUnwrap(textView.findAllMatches(find, of: .contains, in: .currentPage,
+                                                                in: findController, withIdentifier: 1))
+            _ = replaceAll(results, with: replacement, in: textView)
+            XCTAssertEqual(textView.string, expected, "\(find) to \(replacement) in \(text)")
+        }
+    }
+
+    /// Choosing a result of Find All makes its groups the ones Replace puts for \1
+    func testChoosingAResultMakesItsGroupsTheLastFound() throws {
+        let textView = makeTextView("ann@x bob@y")
+        let results = try XCTUnwrap(textView.findAllMatches(#"(\w+)@"#, of: .regexp, in: .currentPage,
+                                                            in: findController, withIdentifier: 1))
+        let first = try XCTUnwrap(results.first)
+        XCTAssertEqual(first.fileRange, range(0, 4))
+        textView.highlight(first)
+        XCTAssertEqual(textView.lastFoundGroups, ["ann@", "ann"])
+    }
+
+    /// Text that the view's delegate won't have changed, as a running story's transcript before its input, isn't
+    /// replaced
+    func testReplacingTextTheDelegateWontHaveChanged() throws {
+        let textView = makeTextView("one two one")
+        let keeper = TranscriptKeeper(inputPosition: 8)
+        textView.delegate = keeper
+
+        textView.setSelectedRange(range(0, 3))
+        textView.replaceFound(with: "1")
+        XCTAssertEqual(textView.string, "one two one")
+
+        let results = try XCTUnwrap(textView.findAllMatches("one", of: .contains, in: .currentPage,
+                                                            in: findController, withIdentifier: 1))
+        let (newResults, offset) = replaceAll(results, with: "1", in: textView)
+        XCTAssertEqual(textView.string, "one two 1")
+        XCTAssertEqual(newResults.map { $0 == nil }, [true, false])
+        XCTAssertEqual(offset, -2)
     }
 
     /// Replacing a result with something shorter can move a later one that overlapped it to before the start of

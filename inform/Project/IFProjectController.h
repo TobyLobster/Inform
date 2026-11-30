@@ -53,6 +53,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL) showTestCase: (NSString*) testCase skeinNode:(unsigned long) skeinNodeId;
 - (BOOL) selectSourceFile: (NSString*) fileName;
 - (void) moveToSourceFileLine: (NSInteger) line;
+- (void) moveToLine: (NSInteger) line inSourceFile: (NSString*) fileName NS_SWIFT_NAME(move(toLine:inSourceFile:));
 
 - (void) highlightSourceFileLine: (NSInteger) line
                           inFile: (NSString*) file

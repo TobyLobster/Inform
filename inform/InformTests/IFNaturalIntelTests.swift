@@ -246,6 +246,15 @@ final class IFNaturalIntelTests: XCTestCase {
         }
     }
 
+    /// A number in words that ends its heading's line is read, as one in figures is
+    func testAHeadingAfterOneWithOnlyANumberInWordsIsNumbered() throws {
+        try skipUnlessNumbering()
+        let text = source.replacingOccurrences(of: "Section 2 - Back", with: "Section Two")
+        let storage = registered(text)
+        typeHeading("Section", before: "Chapter 2", in: storage)
+        XCTAssertEqual(storage.string, text.replacingOccurrences(of: "Chapter 2", with: "Section Three - \n\nChapter 2"))
+    }
+
     /// A number that would take more than one word is put in figures, as the heading's number is its second word
     func testANumberTooBigForOneWordIsInFigures() throws {
         try skipUnlessNumbering()

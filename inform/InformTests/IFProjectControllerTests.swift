@@ -422,6 +422,18 @@ final class IFProjectControllerTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(((left.sourcePage.currentFile ?? "") as NSString).lastPathComponent, "Notes.txt")
     }
 
+    /// A line of a file that isn't the project's, as an extension shown in a window of its own, isn't moved to in the
+    /// project's source
+    func testMovingToALineOfAFileThatIsntTheProjectsDoesNothing() throws {
+        left.selectView(of: .errorPane)
+        controller.move(toLine: 3, inSourceFile: "Locksmith.i7x")
+        XCTAssertEqual(left.currentView, .errorPane)
+        XCTAssertNotEqual(right.currentView, .sourcePane)
+
+        controller.move(toLine: 3, inSourceFile: "story.ni")
+        XCTAssertEqual(right.currentView, .sourcePane)
+    }
+
     func testMovingToALineShowsTheSourceWhereItGoes() throws {
         left.selectView(of: .errorPane)
 

@@ -382,6 +382,41 @@ final class IFFindControllerTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(defaults.object(forKey: "IFFindHistory") as? [String], ["flask"])
     }
 
+    /// Use Selection for Find enables the buttons that need something to find, and puts away the regular expression
+    /// help, as it finds with Contains
+    func testUseSelectionForFindEnablesTheButtons() throws {
+        let (controller, _, window) = try makeController()
+        let textView = finder("A flask. A beaker. A flask.")
+        searchType(window).selectItem(withTitle: "Regular expression")
+        controller.findTypeChanged(nil)
+        XCTAssertEqual(below(window), [.regexpHelp])
+        XCTAssertFalse(enabledButtons(window).contains("Next"))
+
+        textView.setSelectedRange(NSRange(location: 2, length: 5))
+        controller.useSelectionForFind(nil)
+        XCTAssertTrue(enabledButtons(window).contains("Next"), "\(enabledButtons(window))")
+        XCTAssertTrue(enabledButtons(window).contains("Replace All"), "\(enabledButtons(window))")
+        XCTAssertEqual(below(window), [])
+    }
+
+    /// Finding a new phrase leaves the regular expression help shown while that's the type of search, and puts it
+    /// back in place of the list of what Find All found
+    func testFindingANewPhraseKeepsTheRegularExpressionHelp() throws {
+        let (controller, _, window) = try makeController()
+        _ = finder("A flask. A beaker. A flask.")
+        searchType(window).selectItem(withTitle: "Regular expression")
+        controller.findTypeChanged(nil)
+        try type("fl.sk", with: controller)
+        controller.findNext(nil)
+        XCTAssertEqual(below(window), [.regexpHelp])
+
+        controller.findAll(nil)
+        XCTAssertEqual(below(window), [.results])
+        try type("b.aker", with: controller)
+        controller.findNext(nil)
+        XCTAssertEqual(below(window), [.regexpHelp])
+    }
+
     /// With nothing selected, Use Selection for Find beeps and leaves the find box alone
     func testUseSelectionForFindWithNothingSelected() throws {
         let (controller, _, window) = try makeController()

@@ -16,22 +16,14 @@ Each says how it was found, and none has been seen in the app unless it says so.
 
 ## Found reading the app's code (30 November 2026)
 
-Found reading all of the app's Swift, a folder at a time. The ones that stopped the app, lost work, or went wrong building and running a story are fixed (see the plan's Phase 4). Of those left, the launcher's was read again in the code afterwards; the rest were read once. The ones marked "by script" had their premise shown by a small program outside the app. None has a test yet, and none was run in the app. Those marked "unverified" rest on something only the app can show.
+Found reading all of the app's Swift, a folder at a time. The ones that stopped the app, lost work, or went wrong building and running a story, and most of those in editing and finding, are fixed (see the plan's Phase 4). Of those left, the launcher's was read again in the code afterwards; the rest were read once. The ones marked "by script" had their premise shown by a small program outside the app. None has a test yet, and none was run in the app. Those marked "unverified" rest on something only the app can show.
 
 ### Building and running
 
 - **A story that ends by itself isn't noticed.** `IFGamePage` has `taskHasStarted` but not `GlkViewDelegate`'s `taskHasFinished` or `taskHasCrashed`, so after QUIT the Stop button and "Story started at" stay. Zoom's side wasn't checked. Probably as it always was.
 
-### Editing and finding
+### Editing
 
-- **Undoing a pasted example with a section shown alone puts back the wrong text.** `IFSourcePage.pasteSourceCode` reads the text to restore from the whole file's storage with the view's selection, which is in the section's.
-- **A preference change doesn't reach a section shown alone.** `IFSyntaxData.preferencesChanged` highlights everything again with `isHighlighting` true, when `didProcessEditing` returns before updating the restricted storages, so the section keeps its old fonts, colours and tab stops (dark text on dark paper after a change of theme) until it's shown again.
-- **A `source:` link into an extension also moves the project's source.** `IFProjectController.selectSourceFile` always answers true, whether it showed a file of the project, opened an extension in its own window or put up its alert, so `IFWebViewHelper` and `IFErrorsPage` go on to `move(toSourceFileLine:)` in `story.ni`. `testASourceLinkToAFileThatCantBeShownDoesNothing` uses a stand-in that answers false.
-- **A heading numbered in words at the end of its line isn't read when typing.** A symbol's name keeps its newline, so the number is `"Two\n"`, which isn't the spelling of 2. After `Chapter Two` alone on a line, a typed `Chapter` gets no number. By script. Renumber All Sections strips the ending first.
-- **Replace All replaces inside what it has just put in.** Find All lists overlapping matches, and Replace All skips a later one only if the text there no longer equals the match; `--` to `-` in `x---y` gives `x-y`, and two spaces to one in a run of four gives one. By script, on a copy of the loop.
-- **Smaller, in the Find panel:** finding a new phrase hides the regular expression help while that type is still chosen (`setLastSearch` calls `showAuxiliaryView(nil)`); Use Selection for Find leaves the panel's buttons disabled until something is typed; and Replace with `\1` after choosing a Find All result uses the last match's groups.
-- **Replace in a running Glk story changes the transcript (unverified).** `IFFindTextView` replaces straight in the storage of any editable view, without `shouldChangeText`, which is how `GlkTextWindow` protects the text before the input. Replace All at a prompt would leave `inputPos` past the end of the text.
-- **The headings page doesn't highlight a heading in an extension's documentation.** The story's root `IFHeaderNode` has no symbol, so `withLines` answers the root itself before the documentation's node is tried.
 - **A project under `/private/…` may not have its highlights removed (unverified).** `IFProjectController` keeps a file's highlights by its path, which is standardised when they're removed and may not be when they're added. Whether a document's URL ever keeps `/private` isn't known; opening a project in `/tmp` would show.
 - **Smaller:** a heading stays in the intelligence on the empty last line after a replacement that ends in a newline, and a table cut to one row keeps its elastic tab stops.
 

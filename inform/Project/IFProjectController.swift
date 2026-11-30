@@ -1097,9 +1097,19 @@ private typealias IFOpenPanelProperty = ReferenceWritableKeyPath<IFProjectContro
             IFUtility.runAlertWarning(window,
                                       title: "Unable to open source file",
                                       informativeText: description)
+            return false
         }
 
         return true
+    }
+
+    /// Moves to a line of one of the project's source files, which `selectSourceFile` has shown. For a file that isn't
+    /// the project's, as an extension shown in a window of its own, the project's source stays where it is.
+    @objc(moveToLine:inSourceFile:)
+    func move(toLine line: Int, inSourceFile fileName: String) {
+        if project?.storage(forFile: fileName) != nil {
+            move(toSourceFileLine: line)
+        }
     }
 
     private final var sourcePage: IFSourcePage? {
