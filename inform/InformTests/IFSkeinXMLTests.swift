@@ -288,4 +288,16 @@ final class IFSkeinXMLTests: XCTestCase {
         XCTAssertEqual(skein.rootItem.children.map { $0.command }, ["north", "x me"])
         XCTAssertEqual(skein.rootItem.children.last?.actual, "As [1mgood-looking as ever.\n\n>")
     }
+
+    /// A transcript of only white space is read back as it was written
+    func testATranscriptOfOnlyWhiteSpaceIsKept() throws {
+        let skein: IFSkein = IFSkein(project: nil)
+        let look: IFSkeinItem = skein.rootItem.addChild(IFSkeinItem(skein: skein, command: "look"))
+        look.actual = "   \n  "
+        look.ideal = "\n"
+
+        let read = try XCTUnwrap(try roundTrip(skein).rootItem.children.first)
+        XCTAssertEqual(read.actual, "   \n  ")
+        XCTAssertEqual(read.ideal, "\n")
+    }
 }
