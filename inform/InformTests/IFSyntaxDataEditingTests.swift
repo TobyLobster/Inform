@@ -360,6 +360,26 @@ final class IFSyntaxDataEditingTests: XCTestCase {
         assertView(view, of: storage, shows: chapter2 + "\nInstead of waiting:\n\t\n")
     }
 
+    /// A new line is indented after what's before it in its line, in the whole source and in a section: one typed
+    /// before a line that ends in a colon isn't indented, and one typed after a colon in the middle of a line is.
+    func testANewLineIsIndentedAfterWhatIsBeforeIt() throws {
+        try XCTSkipUnless(IFPreferences.shared.indentAfterNewline, "Indenting new lines is turned off in Inform's preferences")
+        let section = "Chapter 1\n\nEvery turn:\n\tsay \"Tick.\"\n\nInstead of waiting: stop.\n"
+        let text = "\"Before\" by Tester\n\n" + section
+        let edited = "Chapter 1\n\n\nEvery turn:\n\tsay \"Tick.\"\n\nInstead of waiting:\n\t stop.\n"
+
+        let storage = registered(text, intelligence: IFNaturalIntel())
+        type("\n", after: "Chapter 1\n\n", in: storage)
+        type("\n", after: "waiting:", in: storage)
+        XCTAssertEqual(storage.string, "\"Before\" by Tester\n\n" + edited)
+
+        let storage2 = registered(text, intelligence: IFNaturalIntel())
+        let (view, shown) = try view(of: storage2, restrictedTo: section)
+        type("\n", after: "Chapter 1\n\n", in: shown)
+        type("\n", after: "waiting:", in: shown)
+        assertView(view, of: storage2, shows: edited)
+    }
+
     /// Undoing puts back what was there, without rewriting it.
     func testUndoingIsNotRewritten() throws {
         try XCTSkipUnless(IFPreferences.shared.indentAfterNewline, "Indenting new lines is turned off in Inform's preferences")
