@@ -16,7 +16,7 @@ Each says how it was found, and none has been seen in the app unless it says so.
 
 ## Found reading the app's code (30 November 2026)
 
-Found reading all of the app's Swift, a folder at a time. The ones that stopped the app, lost work, or went wrong building and running a story, and most of those in editing and finding, are fixed (see the plan's Phase 4). Of those left, the launcher's was read again in the code afterwards; the rest were read once. The ones marked "by script" had their premise shown by a small program outside the app. None has a test yet, and none was run in the app. Those marked "unverified" rest on something only the app can show.
+Found reading all of the app's Swift, a folder at a time. The ones that stopped the app, lost work, or went wrong building and running a story, and most of those in editing and finding, the skein, the menus and the preferences, are fixed (see the plan's Phase 4). Of those left, the launcher's was read again in the code afterwards; the rest were read once. The ones marked "by script" had their premise shown by a small program outside the app. None has a test yet, and none was run in the app. Those marked "unverified" rest on something only the app can show.
 
 ### Building and running
 
@@ -29,16 +29,12 @@ Found reading all of the app's Swift, a folder at a time. The ones that stopped 
 
 ### Skein
 
-- **Choosing a test case in an extension project marks it edited** and puts the skeins' titles on the undo stack: `IFProjectSkeins.setSkeinTestCaseTitles` sets every skein's root command with undo on, so the next Undo changes the roots back rather than the typing.
-- **Smaller:** a transcript that is only white space is read back empty, though written with `xml:space="preserve"`; Set Winning Command doesn't mark the document changed; dragging a thread with the winning knot loses the star; the bless button on a knot with no transcripts flips with nothing changed; and an extension with more than 26 examples has skeins only for the first 26.
+- **Smaller:** a transcript that is only white space is read back empty, though written with `xml:space="preserve"`; dragging a thread with the winning knot loses the star; the bless button on a knot with no transcripts flips with nothing changed; and an extension with more than 26 examples has skeins only for the first 26.
 
-### Launcher, menus and preferences
+### Launcher and windows
 
-- **The launcher's "Create Extension..." does nothing with no project open,** and hides the launcher. `IFAppDelegate.newExtension` acts only for the front project, since 4a93a1ce (July 2023). File › Add Extension to Project › Create a New Extension is enabled and does nothing in the same way.
-- **Open Installed Extension can list each author twice.** `updateExtensionsMenu(forCompilerVersion:)` empties the menus and then asks for the authors, which can rebuild the list and post `IFCensusFinished` inside it; the nested call fills the menus and the outer one fills them again. Installing an extension already installed, from an extension project, does it. And with no project window in front the menus aren't made again at all after an install.
-- **Export Extension saves with `project.save(self)`,** under a comment that says "without user interaction"; that's NSDocument's own save, which can ask about a changed file and skips the controller's `prepareToSave`.
-- **The Results page's Back with the console shown does nothing,** and leaves `inhibitAddToHistory` raised so the next page isn't recorded: `openHistoricalURL` loads into `currentWebView`, which is nil for a text tab. The other pages follow navigations rather than count.
-- **Smaller:** the preferences window's position is saved against its own screen's height and restored against the first screen's; unticking and ticking "Clean build files" clears "Also clean out index files"; the New Colour Scheme sheet suggests "Custom" when a theme "custom" exists, and then refuses it; and the install panel allows several files but installs one.
+- **The launcher's "Create Extension..." has nothing to do with no project open.** It makes an extension in the project in front (since 4a93a1ce, July 2023), so with none it now beeps and the launcher stays, where it did nothing and hid the launcher. Whether the launcher should offer it at all then, or make the extension somewhere else, is the maintainer's to choose.
+- **The Results page's Back with the console shown shows the page but not what it had.** The history's event loads into the web view shown, and for a text tab there's none. (That it also left the next page unrecorded is fixed.)
 - **Unverified:** a second New Project begun while the first's save panel is open shares one `IFNewProject`, and the second save would write an empty project; and `IFPageBarView.performKeyEquivalent` compares only the characters, without modifiers or `isEnabled`, with `""` as most cells' key.
 
 ### Build scripts
