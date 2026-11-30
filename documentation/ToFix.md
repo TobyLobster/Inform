@@ -25,11 +25,10 @@ Found reading all of the app's Swift, a folder at a time. The ones that stopped 
 ### Editing
 
 - **A project under `/private/…` may not have its highlights removed (unverified).** `IFProjectController` keeps a file's highlights by its path, which is standardised when they're removed and may not be when they're added. Whether a document's URL ever keeps `/private` isn't known; opening a project in `/tmp` would show.
-- **Smaller:** a heading stays in the intelligence on the empty last line after a replacement that ends in a newline, and a table cut to one row keeps its elastic tab stops.
 
 ### Skein
 
-- **Smaller:** a transcript that is only white space is read back empty, though written with `xml:space="preserve"`; dragging a thread with the winning knot loses the star; the bless button on a knot with no transcripts flips with nothing changed; and an extension with more than 26 examples has skeins only for the first 26.
+- **An extension with more than 26 examples has skeins only for the first 26.** `IFProjectFile` reads and writes `SkeinA.skein` to `SkeinZ.skein`; what the 27th should be called is a matter of the project's format, with Inform Core's intest, which letters the examples.
 
 ### Launcher and windows
 
@@ -42,7 +41,6 @@ Reported only, as they touch signing.
 
 - **`post_archive.sh` can package the last archive's app.** The export's exit status isn't checked, only whether `$TMPDIR/Export/Inform.app` exists, and that folder is never emptied, so after a failed export the DMG is made from the app exported before, and "OK" is printed.
 - **`final_build_phase.sh` and `compiler_injection.sh`** don't quote `${TARGET_BUILD_DIR}`, `${SRCROOT}` and the rest, and `eval` splits paths again, so a checkout in a folder with a space in its name fails; without `set -e` on an ordinary build, a `codesign` or `cp` that fails is passed over and "Signed!" still printed; and `CODESIGN_ALLOCATE` is fixed at `/Applications/Xcode.app`.
-- **`cli_build.sh --update-baseline`** replaces the baseline after a build that failed.
 
 ## Zoom and CocoaGlk
 
