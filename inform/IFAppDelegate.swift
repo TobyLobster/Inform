@@ -175,6 +175,11 @@ private let pixelWidthBetweenExtensionNameAndVersion: CGFloat = 10.0
             return true
         }
 
+        // A new extension is made in the project in front
+        if itemSelector == #selector(newExtension(_:)) {
+            return frontmostProjectController?.document is IFProject
+        }
+
         return true
     }
 
@@ -258,6 +263,11 @@ private let pixelWidthBetweenExtensionNameAndVersion: CGFloat = 10.0
     func updateExtensionsMenu(forCompilerVersion compilerVersion: String) {
         let mgr = IFExtensionsManager.sharedNaturalInform
 
+        // The authors are asked for before the menus are emptied. Making the list of extensions again, if it's needed,
+        // says that a census has finished, which fills the menus too, and filling them here as well listed every
+        // author twice.
+        let authors = mgr.availableAuthors(withCompilerVersion: compilerVersion)
+
         // Clear out the menus
         openExtensionMenu?.submenu?.removeAllItems()
         newExtensionProjectMenu?.submenu?.removeAllItems()
@@ -281,7 +291,7 @@ private let pixelWidthBetweenExtensionNameAndVersion: CGFloat = 10.0
         extensionSources = []
 
         // Generate the extensions menu
-        for author in mgr.availableAuthors(withCompilerVersion: compilerVersion) {
+        for author in authors {
             // Find the maximum width of all extensions by this author
             var maxWidth: CGFloat = 0.0
             for info in mgr.availableExtensions(byAuthor: author, withCompilerVersion: compilerVersion) {
@@ -743,12 +753,9 @@ extension IFAppDelegate {
 
     @objc(updateExtensionsMenu)
     public func updateExtensionsMenu() {
-        let projectController = frontmostProjectController
-        if let projectController {
-            let project = projectController.document as? IFProject
-            let compilerSettings = project?.settings
-            updateExtensionsMenu(forCompilerVersion: compilerSettings?.compilerVersion ?? "")
-        }
+        // (With no project in front, as with only the launcher open, for the current Inform, as when the app starts)
+        let project = frontmostProjectController?.document as? IFProject
+        updateExtensionsMenu(forCompilerVersion: project?.settings.compilerVersion ?? "")
     }
 
     @objc(openExtension:)

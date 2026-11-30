@@ -505,11 +505,15 @@ private let maxItemsInRecentMenu = 8
                                      to: nil,
                                      from: self)
                 } else if info.type == .CreateExtension {
-                    // Create new extension
-                    NSApp.sendAction(#selector(IFAppDelegate.newExtension(_:)),
-                                     to: nil,
-                                     from: self)
-                    type(of: self).hide()
+                    // Create new extension, which is made in the project in front: with none, the launcher stays
+                    if (NSApp.delegate as? IFAppDelegate)?.frontmostProjectController?.document is IFProject {
+                        NSApp.sendAction(#selector(IFAppDelegate.newExtension(_:)),
+                                         to: nil,
+                                         from: self)
+                        type(of: self).hide()
+                    } else {
+                        NSSound.beep()
+                    }
                 } else if info.type == .SaveEPubs {
                     // Save epubs
                     NSApp.sendAction(#selector(IFAppDelegate.exportToEPub(_:)),
