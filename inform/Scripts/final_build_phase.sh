@@ -2,6 +2,9 @@
 #   This is the final build phase.
 #   This action is in the Build Phases of the Inform TARGET.
 
+# A step that fails stops the build, rather than leaving an app that's missing something or isn't signed
+set -e
+
 #########################################################################################
 # Make directory for Inform 6 resources
 #########################################################################################

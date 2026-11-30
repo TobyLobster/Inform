@@ -37,8 +37,7 @@ else
     echo INFORM_CORE = $INFORM_CORE
     pwd
 
-    # If any following commands returns a non-zero result, exit
-    set -e
+    # (If any following commands returns a non-zero result, the build stops: final_build_phase.sh sets that)
 
     # If we have not already built Inform into our app (e.g. on a clean build), we clean out
     # the staging area, and (further down) run 'make force' on Inform to ensure everything is
