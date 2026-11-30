@@ -297,8 +297,10 @@ enum IFHeadingNumber {
                     } else {
                         lastHeadingNumber = IFHeadingNumber.numberOfHeading(symbol.name ?? "")
                         lastNumberWord = IFHeadingNumber.numberWordOfHeading(symbol.name ?? "")
-                        if lastHeadingNumber == 0 {
-                            lastHeadingNumber = -1      // There was a preceding heading, but we don't know the number
+                        if lastHeadingNumber == 0 || lastHeadingNumber == Int32.max {
+                            // There was a preceding heading, but we don't know the number (or it's too big to add to,
+                            // or to have been read: one too big for intValue is read as Int32.max)
+                            lastHeadingNumber = -1
                         }
                     }
                 }
@@ -344,6 +346,7 @@ enum IFHeadingNumber {
         var todoList: [(line: Int32, text: String)] = []
 
         while let current = symbol, current.level == firstSymbol.level {
+            if currentSectionNumber == Int32.max { break }      // No number comes after it
             currentSectionNumber += 1
 
             let symbolSectionNumber = IFHeadingNumber.numberOfHeading(current.name ?? "")
