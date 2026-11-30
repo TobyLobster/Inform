@@ -1368,7 +1368,7 @@ private typealias IFOpenPanelProperty = ReferenceWritableKeyPath<IFProjectContro
         panel.canChooseFiles          = true
         panel.canChooseDirectories    = true
         panel.resolvesAliases         = true
-        panel.allowsMultipleSelection = true
+        panel.allowsMultipleSelection = false       // One is installed at a time, with a report to confirm
         panel.title = IFUtility.localizedString("Install Inform 7 Extension")
         panel.delegate = self    // Determines which file types are valid to choose (panel:shouldEnableURL)
 
