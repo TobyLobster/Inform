@@ -271,4 +271,41 @@ final class IFSourceTextsTests: XCTestCase {
         XCTAssertNil(other)
         XCTAssertNil(undoManager)
     }
+
+    // MARK: - Keeping files as they were
+
+    /// A file read in Latin-1, as Inform 6 reads its source, is written in Latin-1, so saving the project leaves it as
+    /// it was. A character Latin-1 hasn't is still written, in UTF-8.
+    func testWritesAFileInTheEncodingItIsReadIn() throws {
+        let project = try makeProject(source: ["game.inf": latin1, "extras.h": Data("Café".utf8),
+                                               "story.ni": Data("Café".utf8)])
+        let texts = try read(project)
+        XCTAssertEqual(texts.texts?["game.inf"]?.string, "Café")
+
+        let source = FileWrapper(directoryWithFileWrappers: [:])
+        texts.write(into: source)
+        XCTAssertEqual(source.fileWrappers?["game.inf"]?.regularFileContents, latin1)
+        XCTAssertEqual(source.fileWrappers?["extras.h"]?.regularFileContents, Data("Café".utf8))
+        XCTAssertEqual(source.fileWrappers?["story.ni"]?.regularFileContents, Data("Café".utf8))
+
+        texts.texts?["game.inf"]?.append(NSAttributedString(string: " \u{2603}"))
+        texts.write(into: source)
+        XCTAssertEqual(source.fileWrappers?["game.inf"]?.regularFileContents, Data("Café \u{2603}".utf8))
+    }
+
+    /// A project whose path starts with /private, which standardising a path takes off, still gives the texts read from
+    /// its Source folder, not copies read again from the disk.
+    func testAProjectUnderPrivateGivesTheTextsRead() throws {
+        let project = try makeProject(source: ["story.ni": Data("Story".utf8)])
+        try XCTSkipUnless(project.path.hasPrefix("/var/"), "The temporary folder isn't under /private")
+        let privateProject = URL(fileURLWithPath: "/private" + project.path)
+        let texts = try read(privateProject)
+        let story = try XCTUnwrap(texts.texts?["story.ni"])
+
+        XCTAssertTrue(text(of: "story.ni", in: texts, project: privateProject) === story)
+        XCTAssertTrue(text(of: privateProject.appendingPathComponent("Source/story.ni").path, in: texts,
+                           project: privateProject) === story)
+        XCTAssertTrue(text(of: project.appendingPathComponent("Source/story.ni").path, in: texts,
+                           project: privateProject) === story)
+    }
 }

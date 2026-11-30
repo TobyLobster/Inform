@@ -293,14 +293,9 @@ import Cocoa
         let localChildren = newItem.children
 
         // Merges this item with another
+        // (A child with the same command as one of ours is merged with it in turn, and gives it its transcripts)
         for childItem in localChildren {
-            let oldChild = child(withCommand: childItem._command, isTestSubItem: childItem.isTestSubItem)
-
-            if let oldChild {
-                oldChild.mergeWith(childItem)
-            } else {
-                addChild(childItem)
-            }
+            addChild(childItem)
         }
     }
 

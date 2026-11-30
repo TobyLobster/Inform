@@ -442,6 +442,13 @@ extension IFExtensionsManager {
         let dest = destDir.appendingPathComponent(destFile as String)
         finalPathOut?.pointee = dest as NSString
 
+        // An extension chosen from where it's installed would be removed to make way for itself
+        if let installed = try? URL(fileURLWithPath: dest).resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier,
+           let chosen = try? URL(fileURLWithPath: extensionPath).resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier,
+           installed.isEqual(chosen) {
+            return .alreadyExists
+        }
+
         // Are we trying to install over a newer version?
         var existingAuthor: NSString?
         var existingTitle: NSString?
