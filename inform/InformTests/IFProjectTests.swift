@@ -950,6 +950,59 @@ final class IFProjectTests: XCTestCase {
 
     // MARK: - Compiling
 
+    /// How many stages the project's compiler launches, from now until it next finishes, and its exit code then
+    private func stagesLaunched(by project: IFProject, starting start: () throws -> Void) rethrows -> (stages: Int, exitCode: Int?) {
+        nonisolated(unsafe) var stages = 0
+        nonisolated(unsafe) var exitCode: Int? = nil
+        let launchObserver = NotificationCenter.default.addObserver(forName: .IFCompilerStdout, object: project.compiler,
+                                                                    queue: nil) { notification in
+            if notification.userInfo?["style"] as? String == IFStyleLaunch { stages += 1 }
+        }
+        let finishObserver = NotificationCenter.default.addObserver(forName: .IFCompilerFinished, object: project.compiler,
+                                                                    queue: nil) { notification in
+            exitCode = notification.userInfo?["exitCode"] as? Int
+        }
+        defer {
+            NotificationCenter.default.removeObserver(launchObserver)
+            NotificationCenter.default.removeObserver(finishObserver)
+        }
+        let finished = expectation(forNotification: .IFCompilerFinished, object: project.compiler)
+        try start()
+        wait(for: [finished], timeout: 120)
+        return (stages, exitCode)
+    }
+
+    /// A compile begun while another is running, as Test Me begins one during Go's, takes its place with all of its
+    /// own stages: the stages the first had left aren't run in their place.
+    func testACompileBegunDuringAnotherHasAllItsStages() throws {
+        try XCTSkipIf(IFPreferences.shared.runBuildSh, "The build.sh preference adds a stage")
+        let url = try makeProject(source: ["story.ni": Data("\"Lighthouse\" by Jane Doe\n\nThe Lamp Room is a room.\n".utf8)])
+        try FileManager.default.createDirectory(at: url.appendingPathComponent("Build"), withIntermediateDirectories: true)
+        try "\(UUID().uuidString)\n".write(to: url.appendingPathComponent("uuid.txt"), atomically: true, encoding: .utf8)
+        let project = try open(url)
+
+        // Inform 7 is running, with Inform 6 still to run, as another compile begins
+        let first = try XCTUnwrap(project.prepareCompiler(forRelease: false, forTesting: false, refreshOnly: false, testCase: nil))
+        first.launch()
+        let compile = try stagesLaunched(by: project) {
+            let second = try XCTUnwrap(project.prepareCompiler(forRelease: false, forTesting: false, refreshOnly: false, testCase: nil))
+            second.launch()
+        }
+        XCTAssertEqual(compile.stages, 2, "Inform 7 and Inform 6")
+        XCTAssertEqual(compile.exitCode, 0)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: try XCTUnwrap(project.buildOutputFileURL).path))
+
+        // Refreshing the index during a compile runs Inform 7 alone
+        let third = try XCTUnwrap(project.prepareCompiler(forRelease: false, forTesting: false, refreshOnly: false, testCase: nil))
+        third.launch()
+        let refresh = try stagesLaunched(by: project) {
+            let fourth = try XCTUnwrap(project.prepareCompiler(forRelease: false, forTesting: false, refreshOnly: true, testCase: nil))
+            fourth.launch()
+        }
+        XCTAssertEqual(refresh.stages, 1, "Inform 7")
+        XCTAssertEqual(refresh.exitCode, 0)
+    }
+
     func testPreparesTheCompilerForAProject() throws {
         let project = try open(makeProject(source: ["story.ni": Data()]))
 

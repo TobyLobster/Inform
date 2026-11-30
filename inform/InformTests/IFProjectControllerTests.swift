@@ -6,6 +6,27 @@
 import WebKit
 import XCTest
 
+/// User defaults kept in memory, so that the tests never read or write the user's own
+private final class MemoryDefaults: UserDefaults {
+    var values: [String: Any] = [:]
+
+    init() {
+        super.init(suiteName: "IFProjectControllerTests.never-written")!
+    }
+
+    override func object(forKey defaultName: String) -> Any? {
+        return values[defaultName]
+    }
+
+    override func set(_ value: Any?, forKey defaultName: String) {
+        values[defaultName] = value
+    }
+
+    override func removeObject(forKey defaultName: String) {
+        values[defaultName] = nil
+    }
+}
+
 /// A project controller whose window, once loaded, isn't given an autosave name, which would keep its frame in the
 /// user's preferences, nor hides the welcome window
 private final class TestProjectController: IFProjectController {
@@ -589,6 +610,28 @@ final class IFProjectControllerTests: XCTestCase, @unchecked Sendable {
 
     func testTheWindowIsTitledWithTheProjectsName() {
         XCTAssertEqual(controller.windowTitle(forDocumentDisplayName: "Lighthouse"), "Lighthouse")
+    }
+
+    /// A compile whose first stage can't be run is over as soon as it's begun, and isn't left as if still running, with
+    /// Go and Release disabled.
+    func testACompileWhoseFirstStageCantBeRunIsntLeftCompiling() throws {
+        try XCTSkipIf(IFUtility.isSandboxed, "The sandboxed app never runs build.sh")
+        try XCTSkipIf(FileManager.default.fileExists(atPath: ("~/build.sh" as NSString).expandingTildeInPath),
+                      "There's a build.sh to run")
+        let preferences = IFPreferences(userDefaults: MemoryDefaults())
+        preferences.runBuildSh = true
+        project.compiler.preferences = preferences
+
+        nonisolated(unsafe) var couldntRun = false
+        let observer = NotificationCenter.default.addObserver(forName: .IFCompilerFinished, object: project.compiler,
+                                                              queue: nil) { notification in
+            couldntRun = notification.userInfo?["couldntRun"] as? Bool ?? false
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        controller.compile(nil)
+        XCTAssertTrue(couldntRun)
+        XCTAssertFalse(controller.isCompiling)
     }
 
     /// An extension project, Lamplighting, with a controller whose window isn't loaded

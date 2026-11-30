@@ -237,4 +237,19 @@ final class IFCompileCheckTests: XCTestCase {
 
         XCTAssertFalse(needsCompile(makeCompiledCheck(), try makeUpToDateFiles(), extensionFolders: [missing]))
     }
+
+    /// A story made for release is still the story after a compile that fails, as one that stops at Inform 7 writes none.
+    func testAStoryMadeForReleaseIsntUsedAfterACompileThatFails() throws {
+        let check = makeCompiledCheck()
+        let files = try makeUpToDateFiles()
+
+        check.compileDidStart(forRelease: true)
+        check.compileDidSucceed()
+        check.compileDidStart(forRelease: false)
+        XCTAssertTrue(needsCompile(check, files))
+
+        check.compileDidStart(forRelease: false)
+        check.compileDidSucceed()
+        XCTAssertFalse(needsCompile(check, files))
+    }
 }
