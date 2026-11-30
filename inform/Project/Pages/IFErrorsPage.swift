@@ -78,6 +78,13 @@ import WebKit
             return
         }
 
+        // With no web view shown, as when the console is, there's nothing to load the page in, and no load to leave
+        // out of the history: counting one left the next page shown unrecorded
+        guard compilerController.currentWebView != nil else {
+            switchToPage()
+            return
+        }
+
         // Because we are opening this URL as part of replaying history, we don't add it to the history itself.
         inhibitAddToHistory += 1
         open(url)
