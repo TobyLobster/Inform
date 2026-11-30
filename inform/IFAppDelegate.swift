@@ -678,7 +678,7 @@ extension IFAppDelegate {
                           context: nil)
 
         NotificationCenter.default.addObserver(self,
-                                               selector: #selector(updateExtensionsMenu as () -> Void),
+                                               selector: #selector(censusFinished),
                                                name: .IFCensusFinished,
                                                object: nil)
 
@@ -750,6 +750,16 @@ extension IFAppDelegate {
     }
 
     // MARK: - The extensions menu
+
+    /// The menus are made again when a census finishes. (Not in the tests' host with no project in front, as at
+    /// start-up: making the list for the current Inform says that a census has finished too, which the tests of the
+    /// lists count.)
+    @objc private final func censusFinished() {
+        if IFUtility.isHostingUnitTests && frontmostProjectController == nil {
+            return
+        }
+        updateExtensionsMenu()
+    }
 
     @objc(updateExtensionsMenu)
     public func updateExtensionsMenu() {
