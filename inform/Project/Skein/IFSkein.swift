@@ -486,6 +486,12 @@ import Cocoa
                     continue
                 }
 
+                // (A damaged file may list a knot among its own children, or its children's)
+                if kidItem.hasDescendant(newItem) {
+                    NSLog("IFSkein: Warning: node %@ can't be a child of its own descendant %@", kidNodeId, itemNodeId)
+                    continue
+                }
+
                 let newKid = newItem.addChild(kidItem)
                 itemDictionary[kidNodeId] = newKid
             }
