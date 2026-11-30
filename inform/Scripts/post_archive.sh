@@ -21,9 +21,19 @@ DMG_PATH="$DISTRIBUTION_DIR/inform.dmg"
 ZIP_PATH="$DISTRIBUTION_DIR/Inform.zip"
 
 env
+
+# Remove what the last archive exported, so that an export that fails can't leave the last one's app to be packaged
+if [ -n "$TMPDIR" ] && [ -e "$EXPORT_PATH" ]; then
+	echo "Removing old export..."
+	rm -rf "$EXPORT_PATH"
+fi
+
 echo /usr/bin/xcodebuild -exportArchive -archivePath \"$ARCHIVE_PATH\" -exportOptionsPlist \"$DISTRIBUTION_DIR/ExportOptions.plist\" -exportPath \"$EXPORT_PATH\"
 
-/usr/bin/xcodebuild -exportArchive -archivePath "$ARCHIVE_PATH" -exportOptionsPlist "$DISTRIBUTION_DIR/ExportOptions.plist" -exportPath "$EXPORT_PATH"
+if ! /usr/bin/xcodebuild -exportArchive -archivePath "$ARCHIVE_PATH" -exportOptionsPlist "$DISTRIBUTION_DIR/ExportOptions.plist" -exportPath "$EXPORT_PATH"; then
+	echo "Unable to export the archive: giving up"
+	exit 1
+fi
 
 
 # Locate Inform.app
@@ -64,11 +74,17 @@ if [ -z "$CREATE_DMG" ]; then
 fi
 
 echo Creating fancy DMG...
-"$CREATE_DMG" --volname "Inform" --background "$DISTRIBUTION_DIR/bgimage.png" --window-pos 200 200 --window-size 550 400 --icon-size 128 --icon Inform.app 150 195 "$DMG_PATH" "$INFORM"
+if ! "$CREATE_DMG" --volname "Inform" --background "$DISTRIBUTION_DIR/bgimage.png" --window-pos 200 200 --window-size 550 400 --icon-size 128 --icon Inform.app 150 195 "$DMG_PATH" "$INFORM"; then
+	echo "Unable to create the DMG: giving up"
+	exit 1
+fi
 
 echo Code signing DMG...
 # ${CODE_SIGN_IDENTITY} was 'Developer ID Application: Toby Nelson (97V36B3QYK)'
-/usr/bin/codesign --options=runtime --timestamp --force --sign "${CODE_SIGN_IDENTITY}" --identifier com.inform7.inform-compiler-dmg "$DMG_PATH"
+if ! /usr/bin/codesign --options=runtime --timestamp --force --sign "${CODE_SIGN_IDENTITY}" --identifier com.inform7.inform-compiler-dmg "$DMG_PATH"; then
+	echo "Unable to sign the DMG: giving up"
+	exit 1
+fi
 
 echo OK
 
