@@ -416,8 +416,15 @@ import Cocoa
             xmlDoc = try XMLDocument(data: data,
                                      options: [])
         } catch let error as NSError {
-            NSLog("Error reading XML. \"%@\" (code %ld)\n", error, error.code)
-            return false
+            // A skein saved with characters XML can't hold in a transcript, before they were left out as it's written,
+            // is read without them
+            guard let text = String(data: data, encoding: .utf8),
+                  let cleaned = try? XMLDocument(data: Data(IFSkein.withoutCharactersXMLCantHold(text).utf8),
+                                                 options: []) else {
+                NSLog("Error reading XML. \"%@\" (code %ld)\n", error, error.code)
+                return false
+            }
+            xmlDoc = cleaned
         }
 
         if xmlDoc.rootElement()?.name != "Skein" {
@@ -552,9 +559,28 @@ import Cocoa
                                  value: "preserve")
         }
         root.name        = elementName
-        root.stringValue = value
+        root.stringValue = IFSkein.withoutCharactersXMLCantHold(value)
 
         return root
+    }
+
+    /// Text without the characters XML 1.0 has no way to hold, such as the control characters a story may print. Written
+    /// into a skein file, one would stop the file being read.
+    private static func withoutCharactersXMLCantHold(_ text: String) -> String {
+        func canHold(_ scalar: Unicode.Scalar) -> Bool {
+            switch scalar.value {
+            case 0x9, 0xA, 0xD, 0x20...0xD7FF, 0xE000...0xFFFD, 0x10000...0x10FFFF:
+                return true
+            default:
+                return false
+            }
+        }
+        if text.unicodeScalars.allSatisfy(canHold) {
+            return text
+        }
+        var result = String.UnicodeScalarView()
+        result.append(contentsOf: text.unicodeScalars.filter(canHold))
+        return String(result)
     }
 
     @objc(XMLString)

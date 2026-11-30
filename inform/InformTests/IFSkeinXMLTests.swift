@@ -285,7 +285,7 @@ final class IFSkeinXMLTests: XCTestCase {
         XCTAssertNotEqual(xml, zoomSkein)
         let skein: IFSkein = IFSkein(project: nil)
         XCTAssertTrue(skein.parseXmlData(Data(xml.utf8)))
-        XCTAssertEqual(skein.rootItem.children.map { $0.command }, ["x me", "north"])
-        XCTAssertEqual(skein.rootItem.children.first?.actual, "As [1mgood-looking as ever.\n\n>")
+        XCTAssertEqual(skein.rootItem.children.map { $0.command }, ["north", "x me"])
+        XCTAssertEqual(skein.rootItem.children.last?.actual, "As [1mgood-looking as ever.\n\n>")
     }
 }
