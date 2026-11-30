@@ -134,10 +134,11 @@ import Cocoa
 
     /// "Custom", or if a theme has that name, the first of "Custom 2", "Custom 3" and so on that none has
     private final func unusedThemeName() -> String {
-        let names = Set(preferences.themeNames)
+        // (In any capitals, as a theme can't be added with another's name in other capitals)
+        let names = Set(preferences.themeNames.map { $0.lowercased() })
         var name = "Custom"
         var number = 2
-        while names.contains(name) {
+        while names.contains(name.lowercased()) {
             name = "Custom \(number)"
             number += 1
         }

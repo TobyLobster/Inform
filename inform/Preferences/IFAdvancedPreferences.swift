@@ -82,7 +82,9 @@ import Cocoa
         let willShowConsole        = showConsole?.state == .on
         let willPublicLibraryDebug = publicLibraryDebug?.state == .on
         let willCleanBuild         = cleanBuildFiles?.state == .on
-        let willAlsoCleanIndex     = alsoCleanIndexFiles?.state == .on
+        // (While build files aren't cleaned, the index check box is disabled and off, whatever was chosen, which is kept)
+        let willAlsoCleanIndex     = (alsoCleanIndexFiles?.isEnabled ?? true) ? alsoCleanIndexFiles?.state == .on
+                                                                              : preferences.alsoCleanIndexFiles
         let interpreter            = interpreters[glulxInterpreter?.selectedItem?.tag ?? 0]
         let useInformCore          = useExternalInformCore?.state == .on
         let informCoreDirectory    = externalInformCoreDirectory?.stringValue ?? ""
