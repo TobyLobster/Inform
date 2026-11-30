@@ -17,12 +17,21 @@ import Foundation
         testCaseChangedSinceLastSuccessfulCompile = true
     }
 
+    /// Whether the compile begun last is for release
+    private final var compilingForRelease = false
+
     func compileDidStart(forRelease release: Bool) {
-        storyIsForRelease = release
+        // A release that fails making its Blorb file has already written the story. A compile that isn't for release
+        // has only written it once it succeeds: one that stops at Inform 7 leaves the story there was.
+        compilingForRelease = release
+        if release {
+            storyIsForRelease = true
+        }
     }
 
     func compileDidSucceed() {
         testCaseChangedSinceLastSuccessfulCompile = false
+        storyIsForRelease = compilingForRelease
     }
 
     private final func timestampsInChronologicalOrder(_ first: URL?,
