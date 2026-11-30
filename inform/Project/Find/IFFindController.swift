@@ -209,8 +209,8 @@ private let FIND_HISTORY_LENGTH = 30
             // Set the last search phrase
             lastSearch = phrase
 
-            // Close the 'find all' results
-            showAuxiliaryView(nil)
+            // Close the 'find all' results, leaving the help on regular expressions while that's the type of search
+            showAuxiliaryView(searchType?.selectedItem === regexpItem ? regexpHelpView : nil)
         }
 
         lastSearchType = searchType?.selectedItem
@@ -305,6 +305,11 @@ private let FIND_HISTORY_LENGTH = 30
                 if let searchFor, !searchFor.isEmpty {
                     self.findPhrase?.stringValue = searchFor
                     self.searchType?.select(self.containsItem)
+
+                    // As if the phrase had been typed and the type chosen: the buttons that need something to find
+                    // are enabled, and the help on regular expressions put away
+                    self.findTypeChanged(self)
+                    self.updateControls(false)
 
                     self.findNext(self)
                     return
