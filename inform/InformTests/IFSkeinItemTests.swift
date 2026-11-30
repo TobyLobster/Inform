@@ -95,6 +95,32 @@ final class IFSkeinItemTests: XCTestCase {
     }
 
     /// Adding a knot with the same command as a child merges the two, and the knots below them.
+    /// Knots that match further down take the new knots' transcripts too, as the first does.
+    func testMergingKeepsTheTranscriptsOfKnotsFurtherDown() {
+        let skein: IFSkein = IFSkein(project: nil)
+        let look: IFSkeinItem = skein.rootItem.addChild(IFSkeinItem(skein: skein, command: "look"))
+        let north: IFSkeinItem = look.addChild(IFSkeinItem(skein: skein, command: "north"))
+        north.actual = "Hall\n\n>"
+        let east: IFSkeinItem = north.addChild(IFSkeinItem(skein: skein, command: "east"))
+
+        let lookAgain = IFSkeinItem(skein: skein, command: "look")
+        let northAgain: IFSkeinItem = lookAgain.addChild(IFSkeinItem(skein: skein, command: "north"))
+        northAgain.ideal = "The Hall\n\n>"
+        let eastAgain: IFSkeinItem = northAgain.addChild(IFSkeinItem(skein: skein, command: "east"))
+        eastAgain.actual = "Garden\n\n>"
+        eastAgain.ideal = "The Garden\n\n>"
+
+        XCTAssertTrue(skein.rootItem.addChild(lookAgain) === look)
+        XCTAssertEqual(look.children.count, 1)
+        XCTAssertTrue(look.children[0] === north)
+        XCTAssertEqual(north.actual, "Hall\n\n>")
+        XCTAssertEqual(north.ideal, "The Hall\n\n>")
+        XCTAssertEqual(north.children.count, 1)
+        XCTAssertTrue(north.children[0] === east)
+        XCTAssertEqual(east.actual, "Garden\n\n>")
+        XCTAssertEqual(east.ideal, "The Garden\n\n>")
+    }
+
     func testAddingTheSameCommandMerges() {
         let skein: IFSkein = IFSkein(project: nil)
         let look: IFSkeinItem = skein.rootItem.addChild(IFSkeinItem(skein: skein, command: "look"))

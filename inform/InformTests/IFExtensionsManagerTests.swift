@@ -578,6 +578,23 @@ final class IFExtensionsManagerTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: old))
     }
 
+    /// An extension chosen from where it's installed is left there, not removed to make way for itself.
+    func testInstallingALegacyExtensionFromWhereItIsInstalledLeavesIt() throws {
+        let folder = try makeExtensionsFolder()
+        let installed = try put("Version 3 of Locksmith by Emily Short begins here.", "Locksmith.i7x", in: "Emily Short", of: folder)
+        let contents = try Data(contentsOf: URL(fileURLWithPath: installed))
+
+        XCTAssertEqual(install(installed).result, .alreadyExists)
+        XCTAssertEqual(try? Data(contentsOf: URL(fileURLWithPath: installed)), contents)
+
+        // By its name in other capitals too, where the disk doesn't tell them apart
+        let capitals = ((installed as NSString).deletingLastPathComponent as NSString).appendingPathComponent("LOCKSMITH.i7x")
+        if FileManager.default.fileExists(atPath: capitals) {
+            XCTAssertEqual(install(capitals).result, .alreadyExists)
+            XCTAssertEqual(try? Data(contentsOf: URL(fileURLWithPath: installed)), contents)
+        }
+    }
+
     func testShortensALongTitleForItsFile() throws {
         let folder = try makeExtensionsFolder()
         let title = String(repeating: "Lock", count: 15)

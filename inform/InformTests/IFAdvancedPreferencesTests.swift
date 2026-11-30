@@ -393,4 +393,27 @@ final class IFAdvancedPreferencesTests: XCTestCase {
         XCTAssertFalse(isOn(controls.alwaysCompile))
         XCTAssertEqual(controls.glulxInterpreter.indexOfSelectedItem, 0)
     }
+
+    // MARK: - The Author pane
+
+    /// The author's name is kept as it's typed, as closing the window or choosing another pane doesn't send the
+    /// field's action.
+    func testTheAuthorsNameIsKeptAsItIsTyped() throws {
+        let defaults = MemoryDefaults([IFPreferencesDefault: [String: Any]()])
+        let preferences = IFPreferences(userDefaults: defaults)
+        let paneClass = try XCTUnwrap((NSClassFromString("Inform.AuthorPreferences") ?? NSClassFromString("AuthorPreferences")) as? NSObject.Type)
+        let pane = paneClass.init()
+        guard pane.responds(to: NSSelectorFromString("setPreferences:")) else {
+            return XCTFail("The pane can't be given preferences")
+        }
+        pane.setValue(preferences, forKey: "preferences")
+        let field = try XCTUnwrap(pane.value(forKey: "newGameName") as? NSTextField)
+
+        field.stringValue = "Emily Short"
+        let delegate = try XCTUnwrap(field.delegate)
+        delegate.controlTextDidChange?(Notification(name: NSControl.textDidChangeNotification, object: field))
+        XCTAssertEqual(preferences.freshGameAuthorName, "Emily Short")
+        XCTAssertEqual(written(defaults)["newGameAuthorName"] as? String, "Emily Short")
+        XCTAssertEqual(field.stringValue, "Emily Short")
+    }
 }

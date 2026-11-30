@@ -258,4 +258,34 @@ final class IFSkeinXMLTests: XCTestCase {
         XCTAssertEqual(root.children.first?.children.map { $0.command }, ["south"])
         XCTAssertEqual(root.children.first?.children.first?.children.count, 0)
     }
+
+    // MARK: - Characters XML can't hold
+
+    /// Control characters, which a story may print and XML can't hold, are left out of the transcripts written, so that
+    /// the file can be read again.
+    func testControlCharactersInATranscriptAreLeftOut() throws {
+        let skein: IFSkein = IFSkein(project: nil)
+        let look: IFSkeinItem = skein.rootItem.addChild(IFSkeinItem(skein: skein, command: "look"))
+        look.actual = "Bold\u{1B}[1m text\u{0C}\u{0}\tand a tab\n>"
+        look.ideal = "Bell\u{07}\u{FFFE}\u{FFFF} \u{1F600}\n>"
+        let north: IFSkeinItem = look.addChild(IFSkeinItem(skein: skein, command: "north"))
+        north.actual = "Hall\n>"
+
+        let copy = try roundTrip(skein)
+        let read = try XCTUnwrap(copy.rootItem.children.first)
+        XCTAssertEqual(read.actual, "Bold[1m text\tand a tab\n>")
+        XCTAssertEqual(read.ideal, "Bell \u{1F600}\n>")
+        XCTAssertEqual(read.children.first?.actual, "Hall\n>")
+    }
+
+    /// A skein saved with such characters, before they were left out, is read without them.
+    func testASkeinSavedWithControlCharactersIsRead() throws {
+        let xml = zoomSkein.replacingOccurrences(of: "As good-looking as ever.",
+                                                 with: "As \u{1B}[1mgood\u{0C}-looking as ever.")
+        XCTAssertNotEqual(xml, zoomSkein)
+        let skein: IFSkein = IFSkein(project: nil)
+        XCTAssertTrue(skein.parseXmlData(Data(xml.utf8)))
+        XCTAssertEqual(skein.rootItem.children.map { $0.command }, ["x me", "north"])
+        XCTAssertEqual(skein.rootItem.children.first?.actual, "As [1mgood-looking as ever.\n\n>")
+    }
 }
