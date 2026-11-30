@@ -244,8 +244,11 @@ import Cocoa
         var parent: IFSkeinItem = item2
 
         while parent !== item1 {
-            let cmd: String = parent.command ?? ""
-            commandsToExecute.append(cmd)
+            // (The story runs the commands of a "test me" command itself)
+            if !parent.isTestSubItem {
+                let cmd: String = parent.command ?? ""
+                commandsToExecute.append(cmd)
+            }
 
             guard let grandparent = parent.parent else { return nil }
             parent = grandparent
