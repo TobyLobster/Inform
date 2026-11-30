@@ -400,8 +400,12 @@ final class IFSourcePageTests: XCTestCase, @unchecked Sendable {
 
     /// With a section shown alone, undoing puts back the text pasted over, which is found in the section's own text
     func testUndoesPastingSourceCodeInASectionShownAlone() throws {
+        // (In tests the undo manager's groups for events don't end, so each step has a group of its own)
+        try undo.groupsByEvent = false
         putCursor(before: "Yard is")
+        try undo.beginUndoGrouping()
         page.showCurrentSectionOnly(nil)
+        try undo.endUndoGrouping()
         XCTAssertEqual(textView.string, chapter2)
         let yard = (textView.string as NSString).range(of: "The Yard")
         textView.setSelectedRange(yard)

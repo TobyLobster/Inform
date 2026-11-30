@@ -190,7 +190,8 @@ import Cocoa
     func pasteSourceCode(_ sourceCode: String) {
         // Get the code that existed previously
         let currentRange = textView.selectedRange()
-        let oldCode = textStorage.attributedSubstring(from: textView.selectedRange()).string
+        // (From the view's own text, which is a section's when one is shown alone, as the selection is in that)
+        let oldCode = (textView.string as NSString).substring(with: currentRange)
         let newRange = NSRange(location: currentRange.location, length: (sourceCode as NSString).length)
 
         // Describe how to undo this paste - select new range, paste in the old code, select current range
