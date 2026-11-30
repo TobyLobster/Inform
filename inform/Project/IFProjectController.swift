@@ -809,6 +809,13 @@ private typealias IFOpenPanelProperty = ReferenceWritableKeyPath<IFProjectContro
         for pane in projectPanes ?? [] {
             pane.stopRunningGame()
         }
+
+        // A run through an extension project's test cases ends with the story, which would otherwise never ask for the
+        // command that moves the run on, leaving it unfinished
+        if isCurrentlyTesting {
+            testAllProgress?.cancel()
+            testCaseRun.stop()
+        }
     }
 
     @IBAction func openMaterials(_ sender: Any?) {

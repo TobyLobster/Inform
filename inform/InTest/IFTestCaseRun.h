@@ -75,6 +75,8 @@ NS_SWIFT_UI_ACTOR
 /// if it's past its last test case, the delegate has no test case at that index, or it's been cancelled. Returns
 /// whether a test case is being tested
 - (BOOL) startNextTestCase;
+/// Ends a run that's under way, as when its story is stopped, telling the delegate. Does nothing between runs.
+- (void) stop;
 /// After the run's current test case didn't compile, starts the next once the compiler is done with this one, or ends
 /// the run. A run that ends here, unless it was cancelled, shows its report if this test case's was made, at the URL
 /// given
