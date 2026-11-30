@@ -33,7 +33,6 @@ Found reading all of the app's Swift, a folder at a time. The ones that stopped 
 
 ### Launcher and windows
 
-- **The launcher's "Create Extension..." has nothing to do with no project open.** It makes an extension in the project in front (since 4a93a1ce, July 2023), so with none it now beeps and the launcher stays, where it did nothing and hid the launcher. Whether the launcher should offer it at all then, or make the extension somewhere else, is the maintainer's to choose.
 - **The Results page's Back with the console shown shows the page but not what it had.** The history's event loads into the web view shown, and for a text tab there's none. (That it also left the next page unrecorded is fixed.)
 - **Unverified:** a second New Project begun while the first's save panel is open shares one `IFNewProject`, and the second save would write an empty project; and `IFPageBarView.performKeyEquivalent` compares only the characters, without modifiers or `isEnabled`, with `""` as most cells' key.
 
